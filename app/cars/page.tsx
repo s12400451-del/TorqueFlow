@@ -1,4 +1,37 @@
-function AboutPage() {
+interface Stat {
+  value: string;
+  label: string;
+}
+
+interface Feature {
+  title: string;
+  desc: string;
+}
+
+interface Faq {
+  question: string;
+  answer: string;
+}
+
+const stats: Stat[] = [
+  { value: "100%", label: "فحص إلكتروني رقمي" },
+  { value: "14K+", label: "مركبة تم فحصها" },
+  { value: "Zero", label: "تكاليف مخفية" },
+  { value: "100%", label: "قطع غيار أصلية موثقة برقم القطعة" },
+];
+
+const features: Feature[] = [
+  { title: "💬 محادثة فورية مع المهندس المشرف", desc: "متابعة مباشرة لحالة التعمير والقطع الخارجة" },
+  { title: "📄 إرفاق الفواتير والتقارير الرقمية", desc: "حفظ كافة التوصيات وسجل الصيانة الشامل" },
+  { title: "⚡ رد فوري خلال ساعات الدوام", desc: "أولوية فائقة للعملاء المسجلين في النظام" },
+];
+
+const faqs: Faq[] = [
+  { question: "🕒 كم تستغرق الصيانة؟", answer: "تعتمد المدة على نوع الفحص أو الصيانة، وسيتم إبلاغك بالوقت المتوقع فور فحص المركبة." },
+  { question: "👤 هل أحتاج حساباً؟", answer: "نعم، لمتابعة سجل الصيانة والفواتير وحجز المواعيد والتواصل مع المهندس المشرف." },
+];
+
+const AboutPage = () => {
   return (
     <>
       <nav className="nav">
@@ -7,13 +40,13 @@ function AboutPage() {
         <div className="links">
           <a href="/">الرئيسية</a>
           <a href="/#services">خدماتنا</a>
-          <a href="/about" className="active">من نحن</a>
+          <a href="/cars" className="active">من نحن</a>
           <a href="#contact">تواصل معنا</a>
         </div>
 
         <div className="btns">
           <a href="/login">دخول</a>
-          <a href="/register" className="red">تسجيل الدخول</a>
+          <a href="/register" className="red">إنشاء حساب</a>
         </div>
       </nav>
 
@@ -29,22 +62,12 @@ function AboutPage() {
           </p>
 
           <div className="about-stats">
-            <div className="stat-box">
-              <h3>100%</h3>
-              <p>فحص إلكتروني رقمي</p>
-            </div>
-            <div className="stat-box">
-              <h3>14K+</h3>
-              <p>مركبة تم فحصها</p>
-            </div>
-            <div className="stat-box">
-              <h3>Zero</h3>
-              <p>تكاليف مخفية</p>
-            </div>
-            <div className="stat-box">
-              <h3>100%</h3>
-              <p>قطع غيار أصلية موثقة برقم القطعة</p>
-            </div>
+            {stats.map((stat: Stat) => (
+              <div className="stat-box" key={stat.label}>
+                <h3>{stat.value}</h3>
+                <p>{stat.label}</p>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -115,18 +138,12 @@ function AboutPage() {
 
               <div className="portal-features">
                 <h4>مزايا مركز المحادثة المعتمد:</h4>
-                <div className="feature-item">
-                  <strong>💬 محادثة فورية مع المهندس المشرف</strong>
-                  <p>متابعة مباشرة لحالة التعمير والقطع الخارجة</p>
-                </div>
-                <div className="feature-item">
-                  <strong>📄 إرفاق الفواتير والتقارير الرقمية</strong>
-                  <p>حفظ كافة التوصيات وسجل الصيانة الشامل</p>
-                </div>
-                <div className="feature-item">
-                  <strong>⚡ رد فوري خلال ساعات الدوام</strong>
-                  <p>أولوية فائقة للعملاء المسجلين في النظام</p>
-                </div>
+                {features.map((feature: Feature) => (
+                  <div className="feature-item" key={feature.title}>
+                    <strong>{feature.title}</strong>
+                    <p>{feature.desc}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -137,15 +154,12 @@ function AboutPage() {
           <h2>إجابات واضحة وشفافة</h2>
 
           <div className="faq-box">
-            <details className="faq-item">
-              <summary>🕒 كم تستغرق الصيانة؟</summary>
-              <p>تعتمد المدة على نوع الفحص أو الصيانة، وسيتم إبلاغك بالوقت المتوقع فور فحص المركبة.</p>
-            </details>
-
-            <details className="faq-item">
-              <summary>👤 هل أحتاج حساباً؟</summary>
-              <p>نعم، لمتابعة سجل الصيانة والفواتير وحجز المواعيد والتواصل مع المهندس المشرف.</p>
-            </details>
+            {faqs.map((faq: Faq) => (
+              <details className="faq-item" key={faq.question}>
+                <summary>{faq.question}</summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
 
             <div className="location-card">
               <div>
@@ -170,6 +184,6 @@ function AboutPage() {
       </footer>
     </>
   );
-}
+};
 
 export default AboutPage;
