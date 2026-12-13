@@ -1,3 +1,6 @@
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+
 interface Stat {
   value: string;
   label: string;
@@ -34,21 +37,7 @@ const faqs: Faq[] = [
 const AboutPage = () => {
   return (
     <>
-      <nav className="nav">
-        <h1 className="logo">TorqueFlow 🚘</h1>
-
-        <div className="links">
-          <a href="/">الرئيسية</a>
-          <a href="/#services">خدماتنا</a>
-          <a href="/cars" className="active">من نحن</a>
-          <a href="#contact">تواصل معنا</a>
-        </div>
-
-        <div className="btns">
-          <a href="/login">دخول</a>
-          <a href="/register" className="red">إنشاء حساب</a>
-        </div>
-      </nav>
+      <Navbar activePage="about" />
 
       <main>
         <section className="hero">
@@ -174,16 +163,9 @@ const AboutPage = () => {
         </section>
       </main>
 
-      <footer id="contact">
-        <h2>TorqueFlow 🚘</h2>
-        <p>جميع الحقوق محفوظة © 2026 تورك فلو - المركز المتكامل لصيانة وخدمة المركبات.</p>
-        <div className="footer-links">
-          <a href="/">الرئيسية</a>
-          <a href="/login">بوابة العملاء</a>
-        </div>
-      </footer>
+      <Footer />
     </>
   );
-};
+}
 
 export default AboutPage;

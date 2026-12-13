@@ -1,3 +1,7 @@
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import ServiceCard from "@/components/servicecard";
+
 interface Service {
   icon: string;
   title: string;
@@ -29,21 +33,7 @@ const steps: Step[] = [
 function HomePage() {
   return (
     <>
-      <nav className="nav">
-        <h1 className="logo">TorqueFlow 🚘</h1>
-
-        <div className="links">
-          <a href="/" className="active">الرئيسية</a>
-          <a href="#services">خدماتنا</a>
-          <a href="/cars">من نحن</a>
-          <a href="#contact">تواصل معنا</a>
-        </div>
-
-        <div className="btns">
-          <a href="/login">دخول</a>
-          <a href="/register" className="red">إنشاء حساب</a>
-        </div>
-      </nav>
+      <Navbar activePage="home" />
 
       <main>
         <section className="hero">
@@ -107,16 +97,14 @@ function HomePage() {
           </p>
 
           <div className="cards">
-            {services.map((service: Service) => (
-              <div className="card" key={service.title}>
-                <div className="icon">{service.icon}</div>
-                <h3>{service.title}</h3>
-                <p>{service.desc}</p>
-                <div className="price-row">
-                  <span>السعر</span>
-                  <strong>{service.price} ₪</strong>
-                </div>
-              </div>
+            {services.map((service) => (
+              <ServiceCard
+                key={service.title}
+                icon={service.icon}
+                title={service.title}
+                desc={service.desc}
+                price={service.price}
+              />
             ))}
           </div>
         </section>
@@ -129,7 +117,7 @@ function HomePage() {
           </p>
 
           <div className="cards">
-            {steps.map((step: Step) => (
+            {steps.map((step) => (
               <div className="card" key={step.num}>
                 <div className={step.num === 4 ? "step-num highlight-num" : "step-num"}>
                   {step.num}
@@ -152,14 +140,7 @@ function HomePage() {
         </section>
       </main>
 
-      <footer id="contact">
-        <h2>TorqueFlow 🚘</h2>
-        <p>جميع الحقوق محفوظة © 2026 تورك فلو - المركز المتكامل لصيانة وخدمة المركبات.</p>
-        <div className="footer-links">
-          <a href="/cars">عن المركز</a>
-          <a href="/login">بوابة العملاء</a>
-        </div>
-      </footer>
+      <Footer />
     </>
   );
 }
