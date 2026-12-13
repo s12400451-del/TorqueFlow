@@ -1,21 +1,39 @@
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import ServiceCard from "@/components/servicecard";
+
+interface Service {
+  icon: string;
+  title: string;
+  desc: string;
+  price: number;
+}
+
+interface Step {
+  num: number;
+  title: string;
+  desc: string;
+}
+
+const services: Service[] = [
+  { icon: "🔧", title: "تغيير زيت", price: 120, desc: "تغيير زيت المحرك المعتمد مع فلتر أصلي وفحص مستوى السوائل الأساسية وحالة المحرك." },
+  { icon: "⚙️", title: "فحص فرامل", price: 150, desc: "معاينة سماكة التيل، ديسكات الفرامل، ونظام مانع الانزلاق وسلامة الهيدروليك الإلكتروني." },
+  { icon: "🛞", title: "إطارات وميزان", price: 200, desc: "ميزان ليزري إلكتروني دقيق، تدوير الإطارات، وموازنة وضغط هواء الحساسات TPMS." },
+  { icon: "❄️", title: "تكييف وتبريد", price: 250, desc: "فحص التسريب، تعبئة غاز الفريون R134a/R1234yf مع تنظيف دورة التبريد وفلتر الكابينة." },
+  { icon: "💻", title: "فحص كمبيوتر", price: 100, desc: "تشخيص أعطال المحرك والكمبيوتر ECU عبر أجهزة مسح متقدمة مع طباعة تقرير رقمي." },
+];
+
+const steps: Step[] = [
+  { num: 1, title: "أنشئ حساباً وأضف سيارتك", desc: "سجل بياناتك وبيانات المركبة لمرة واحدة فقط لتحصل على تذكير وملف صيانة مستقبلي." },
+  { num: 2, title: "اطلب الصيانة بسهولة", desc: "حدد نوع الخدمة، صف المشكلة بدقة، واختر الموعد المناسب لزيارة مركز الصيانة." },
+  { num: 3, title: "تابع الحالة مباشرة", desc: 'شاهد مسار العمل خطوة بخطوة من الفحص الأولي مروراً بالإصلاح وحتى مرحلة "جاهزة".' },
+  { num: 4, title: "استلم سيارتك وفاتورتك", desc: "استلم سيارتك بجاهزية تامة وفاتورة واضحة مفصلة بقطع الغيار والضمان المعتمد." },
+];
+
 function HomePage() {
   return (
     <>
-      <nav className="nav">
-        <h1 className="logo">TorqueFlow 🚘</h1>
-
-        <div className="links">
-          <a href="/" className="active">الرئيسية</a>
-          <a href="#services">خدماتنا</a>
-          <a href="/cars">من نحن</a>
-          <a href="#contact">تواصل معنا</a>
-        </div>
-
-        <div className="btns">
-          <a href="/login">دخول</a>
-          <a href="/register" className="red">تسجيل الدخول</a>
-        </div>
-      </nav>
+      <Navbar activePage="home" />
 
       <main>
         <section className="hero">
@@ -79,55 +97,15 @@ function HomePage() {
           </p>
 
           <div className="cards">
-            <div className="card">
-              <div className="icon">🔧</div>
-              <h3>تغيير زيت</h3>
-              <p>تغيير زيت المحرك المعتمد مع فلتر أصلي وفحص مستوى السوائل الأساسية وحالة المحرك.</p>
-              <div className="price-row">
-                <span>السعر</span>
-                <strong>120 ₪</strong>
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="icon">⚙️</div>
-              <h3>فحص فرامل</h3>
-              <p>معاينة سماكة التيل، ديسكات الفرامل، ونظام مانع الانزلاق وسلامة الهيدروليك الإلكتروني.</p>
-              <div className="price-row">
-                <span>السعر</span>
-                <strong>150 ₪</strong>
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="icon">🛞</div>
-              <h3>إطارات وميزان</h3>
-              <p>ميزان ليزري إلكتروني دقيق، تدوير الإطارات، وموازنة وضغط هواء الحساسات TPMS.</p>
-              <div className="price-row">
-                <span>السعر</span>
-                <strong>200 ₪</strong>
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="icon">❄️</div>
-              <h3>تكييف وتبريد</h3>
-              <p>فحص التسريب، تعبئة غاز الفريون R134a/R1234yf مع تنظيف دورة التبريد وفلتر الكابينة.</p>
-              <div className="price-row">
-                <span>السعر</span>
-                <strong>250 ₪</strong>
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="icon">💻</div>
-              <h3>فحص كمبيوتر</h3>
-              <p>تشخيص أعطال المحرك والكمبيوتر ECU عبر أجهزة مسح متقدمة مع طباعة تقرير رقمي.</p>
-              <div className="price-row">
-                <span>السعر</span>
-                <strong>100 ₪</strong>
-              </div>
-            </div>
+            {services.map((service) => (
+              <ServiceCard
+                key={service.title}
+                icon={service.icon}
+                title={service.title}
+                desc={service.desc}
+                price={service.price}
+              />
+            ))}
           </div>
         </section>
 
@@ -139,29 +117,15 @@ function HomePage() {
           </p>
 
           <div className="cards">
-            <div className="card">
-              <div className="step-num">1</div>
-              <h3>أنشئ حساباً وأضف سيارتك</h3>
-              <p>سجل بياناتك وبيانات المركبة لمرة واحدة فقط لتحصل على تذكير وملف صيانة مستقبلي.</p>
-            </div>
-
-            <div className="card">
-              <div className="step-num">2</div>
-              <h3>اطلب الصيانة بسهولة</h3>
-              <p>حدد نوع الخدمة، صف المشكلة بدقة، واختر الموعد المناسب لزيارة مركز الصيانة.</p>
-            </div>
-
-            <div className="card">
-              <div className="step-num">3</div>
-              <h3>تابع الحالة مباشرة</h3>
-              <p>شاهد مسار العمل خطوة بخطوة من الفحص الأولي مروراً بالإصلاح وحتى مرحلة "جاهزة".</p>
-            </div>
-
-            <div className="card">
-              <div className="step-num highlight-num">4</div>
-              <h3>استلم سيارتك وفاتورتك</h3>
-              <p>استلم سيارتك بجاهزية تامة وفاتورة واضحة مفصلة بقطع الغيار والضمان المعتمد.</p>
-            </div>
+            {steps.map((step) => (
+              <div className="card" key={step.num}>
+                <div className={step.num === 4 ? "step-num highlight-num" : "step-num"}>
+                  {step.num}
+                </div>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
+              </div>
+            ))}
           </div>
 
           <div className="banner-box">
@@ -176,14 +140,7 @@ function HomePage() {
         </section>
       </main>
 
-      <footer id="contact">
-        <h2>TorqueFlow 🚘</h2>
-        <p>جميع الحقوق محفوظة © 2026 تورك فلو - المركز المتكامل لصيانة وخدمة المركبات.</p>
-        <div className="footer-links">
-          <a href="/about">عن المركز</a>
-          <a href="/login">بوابة العملاء</a>
-        </div>
-      </footer>
+      <Footer />
     </>
   );
 }
