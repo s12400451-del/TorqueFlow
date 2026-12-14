@@ -3,33 +3,25 @@
 import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import "./login.css";
 
-interface User {
-  email: string;
-  password: string;
-}
-
-const users: User[] = [
-  { email: "customer@demo.com", password: "1234" },
-  { email: "staff@demo.com", password: "1234" },
-];
-
 function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const found = users.find(
-      (user) => user.email === email && user.password === password
-    );
+    const res = await fetch("/api/users", {
+      method: "POST",
+      body: JSON.stringify({ action: "login", email, password }),
+    });
 
-    if (found) {
+    if (res.ok) {
       window.location.href = "/";
     } else {
-      setError(true);
+      const data = await res.json();
+      setError(data.message);
     }
   }
 
@@ -100,7 +92,7 @@ function LoginPage() {
             />
           </div>
 
-          {error && <p className="lg-error">⚠️ البريد أو كلمة السر غير صحيحة.</p>}
+          {error && <p className="lg-error">⚠️ {error}</p>}
 
           <div className="lg-row">
             <label className="lg-check">
