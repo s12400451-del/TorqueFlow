@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 
 type AdminBarProps = {
-  active: "dashboard" | "invoices" | "customers";
+  active: "dashboard" | "invoices" | "customers" | "operations" | "inventory" | "reports";
 };
 
 function AdminBar({ active }: AdminBarProps) {
@@ -53,6 +53,17 @@ function AdminBar({ active }: AdminBarProps) {
           >
             {isCustomer ? "ملفي" : "دليل العملاء"}
           </a>
+          {!isCustomer && [
+            ["dashboard/board", "تدفق الصيانة"],
+            ["operations", "العمليات"],
+            ["inventory", "المخزون"],
+            ["reports", "التقارير"],
+          ].map(([route, label]) => (
+            <a key={route} href={`/${route}`}
+              className={active === route ? "admin-tab active" : "admin-tab"}>
+              {label}
+            </a>
+          ))}
         </div>
 
         <div className="admin-user">

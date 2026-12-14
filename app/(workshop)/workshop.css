@@ -1,0 +1,87 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "./";
+@theme {
+  --color-panel: #f2f6f7;
+  --color-soft: #e7f1f1;
+  --color-ink: #24313f;
+  --color-muted: #647182;
+  --color-accent: #347075;
+  --color-orange: #d36123;
+  --color-peach: #ffdbce;
+  --color-danger: #ae2525;
+  --color-warning: #ffdfda;
+}
+.workshop {
+  font-size: 14px;
+  width: 100%;
+  min-width: 0;
+  & .card {
+    background: white;
+    border: 1px solid var(--border);
+    padding: clamp(14px, 2vw, 24px);
+    border-radius: 16px;
+    min-width: 0;
+  }
+  & button,
+  & input,
+  & select {
+    font: inherit;
+    border: 0;
+    color: inherit;
+    background: transparent;
+  }
+  & button {
+    cursor: pointer;
+  }
+  & button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  & .field {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    width: 100%;
+  }
+  & .field.w-16 {
+    width: 5rem;
+  }
+  & .btn,
+  & .btn-light {
+    border-radius: 8px;
+    padding: 8px 14px;
+    background: var(--main);
+    color: white;
+  }
+  & .btn-light {
+    background: var(--soft);
+    color: var(--text);
+  }
+  & button.bg-accent,
+  & .btn:hover {
+    background: var(--main-dark);
+    color: white;
+  }
+  & table {
+    border-collapse: collapse;
+  }
+  & th,
+  & td {
+    padding: 12px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+  & .table-head {
+    background: var(--bg);
+    color: var(--muted);
+  }
+  & span[aria-hidden] {
+    color: inherit;
+  }
+  & .text-danger {
+    color: var(--color-danger);
+  }
+}
