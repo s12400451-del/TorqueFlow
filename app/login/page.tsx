@@ -17,10 +17,14 @@ function LoginPage() {
       body: JSON.stringify({ action: "login", email, password }),
     });
 
+    const data = await res.json();
+
     if (res.ok) {
-      window.location.href = "/";
+      window.localStorage.setItem("tf-name", data.name);
+      window.localStorage.setItem("tf-role", data.role);
+      window.location.href =
+        data.role === "عميل" ? "/invoices" : "/dashboard";
     } else {
-      const data = await res.json();
       setError(data.message);
     }
   }

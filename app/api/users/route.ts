@@ -2,11 +2,12 @@ interface User {
   name: string;
   email: string;
   password: string;
+  role: string;
 }
 
 const users: User[] = [
-  { name: "زبون", email: "customer@demo.com", password: "1234" },
-  { name: "موظف", email: "staff@demo.com", password: "1234" },
+  { name: "أحمد منصور", email: "customer@demo.com", password: "1234", role: "عميل" },
+  { name: "مريم", email: "staff@demo.com", password: "1234", role: "مديرة النظام" },
 ];
 
 export async function POST(request: Request) {
@@ -22,8 +23,8 @@ export async function POST(request: Request) {
       return Response.json({ message: "هذا البريد مسجل من قبل." }, { status: 400 });
     }
 
-    users.push({ name: body.name, email, password });
-    return Response.json({ name: body.name });
+    users.push({ name: body.name, email, password, role: "عميل" });
+    return Response.json({ name: body.name, role: "عميل" });
   }
 
 
@@ -35,5 +36,5 @@ export async function POST(request: Request) {
     return Response.json({ message: "البريد أو كلمة السر غير صحيحة." }, { status: 401 });
   }
 
-  return Response.json({ name: found.name });
+  return Response.json({ name: found.name, role: found.role });
 }
