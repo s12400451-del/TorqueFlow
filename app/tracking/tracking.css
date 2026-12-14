@@ -64,6 +64,18 @@
   font-size: 15px;
 }
 
+/* لما ما في سيارة أو طلب */
+.tr-empty {
+  text-align: center;
+}
+
+.tr-empty a {
+  display: block;
+  margin-top: 14px;
+  color: #a84608;
+  font-weight: bold;
+}
+
 /* 2. المراحل */
 .tr-steps {
   display: flex;
@@ -134,6 +146,30 @@
 .tr-report p {
   font-size: 14px;
   margin-top: 4px;
+}
+
+/* زر التجربة (فوق المراحل) */
+.tr-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.tr-demo {
+  padding: 9px 16px;
+  background-color: #14243a;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 13px;
+  color: white;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.tr-demo:hover {
+  background-color: #263349;
 }
 
 /* 3. بيانات الأمر + الملخص المالي */
@@ -238,16 +274,22 @@
   color: #dc2626;
 }
 
+/* زر تحديث الحالة */
 .tr-btn {
   width: 100%;
-  padding: 12px;
-  background-color: #edf2ff;
+  padding: 13px;
+  background-color: #a84608;
   border: none;
   border-radius: 8px;
   font-weight: bold;
-  font-size: 14px;
-  color: #14243a;
+  font-size: 15px;
+  color: white;
   cursor: pointer;
+  font-family: inherit;
+}
+
+.tr-btn:hover {
+  background-color: #873605;
 }
 
 /* 4. الصور */

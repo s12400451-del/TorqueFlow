@@ -67,6 +67,10 @@
   color: white;
 }
 
+.iv-btn.orange:hover {
+  background-color: #873605;
+}
+
 /* 2. الإحصائيات */
 .iv-stats {
   display: flex;
@@ -109,6 +113,10 @@
 }
 
 /* 3. الجدول */
+.iv-table-wrap {
+  overflow-x: auto;
+}
+
 .iv-table {
   width: 100%;
   border-collapse: collapse;
@@ -159,6 +167,7 @@
   font-weight: bold;
   cursor: pointer;
   font-family: inherit;
+  margin-left: 6px;
 }
 
 .iv-small-btn.dark {
@@ -166,7 +175,60 @@
   color: white;
 }
 
-/* 4. المعاينة */
+/* بنود الفاتورة */
+.iv-items {
+  background-color: #f5f7fc;
+}
+
+.iv-item-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+
+.iv-total {
+  font-size: 18px;
+  font-weight: bold;
+  border-bottom: none;
+  margin-bottom: 16px;
+}
+
+/* لما ما في فواتير */
+.iv-empty-row {
+  text-align: center;
+  padding: 30px 10px;
+}
+
+.iv-empty-row a {
+  display: block;
+  margin-top: 14px;
+  color: #a84608;
+  font-weight: bold;
+}
+
+/* تفاصيل الفاتورة */
+.iv-details {
+  box-shadow: 0 6px 18px rgba(20, 36, 58, 0.1);
+}
+
+.iv-detail-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 20px 0;
+}
+
+.iv-detail-grid div {
+  min-width: 160px;
+}
+
+.iv-close {
+  cursor: pointer;
+}
+
+/* 4. المعاينة الفاضية */
 .iv-preview {
   max-width: 440px;
 }
@@ -190,6 +252,14 @@
   font-weight: bold;
 }
 
-.iv-table-wrap {
-  overflow-x: auto;
+/* عند الطباعة: نخفي الأشياء اللي ما بدنا إياها */
+@media print {
+  .nav,
+  footer,
+  .iv-buttons,
+  .iv-small-btn,
+  .iv-close,
+  .iv-preview {
+    display: none;
+  }
 }

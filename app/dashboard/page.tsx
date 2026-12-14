@@ -398,11 +398,11 @@ export default function DashboardPage() {
                   <div>
                     <label>التاريخ المفضل للصيانة</label>
                     <input
-  type="date"
-  dir="ltr"
-  value={date}
-  onChange={(e) => setDate(e.target.value)}
-/>
+                      type="date"
+                      dir="ltr"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                           />
                   </div>
                 </div>
 
