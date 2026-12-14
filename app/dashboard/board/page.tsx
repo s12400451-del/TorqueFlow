@@ -192,14 +192,18 @@ function DashboardPage() {
   useEffect(() => {
     const role = window.localStorage.getItem("tf-role");
     if (role === "عميل") {
-      window.location.href = "/invoices";
+      window.location.href = "/my-invoices";
+      return;
+    }
+    if (role !== "مديرة النظام") {
+      window.location.href = "/login";
     }
   }, []);
 
   return (
     <>
       <SiteNav active="dashboard" />
-      <AdminBar active="dashboard" />
+      <AdminBar active="dashboard/board" />
 
       <main className="page-wrap">
         <section className="page-head panel">

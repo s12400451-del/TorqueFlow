@@ -15,8 +15,12 @@ export default function WorkshopLayout({
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const role = localStorage.getItem("tf-role");
-    if (!role || role === "عميل") {
-      location.replace(role ? "/invoices" : "/login");
+    if (role === "عميل") {
+      location.replace("/my-invoices");
+      return;
+    }
+    if (role !== "مديرة النظام") {
+      location.replace("/login");
       return;
     }
     const frame = requestAnimationFrame(() => setReady(true));

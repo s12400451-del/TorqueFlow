@@ -42,7 +42,15 @@ export default function Dashboard() {
     (order) => filter === "all" || order.status === filter,
   );
   const pageCount = Math.max(1, Math.ceil(visible.length / 5));
-  const added = orders.filter((order) => order.time === "الآن").length;
+  const newOrderCount = orders.filter((order) => order.status === "جديد").length;
+  const inProgressCount = orders.filter(
+    (order) => order.status === "فحص" || order.status === "إصلاح",
+  ).length;
+  const completedCount = orders.filter(
+    (order) => order.status === "جاهزة" || order.status === "تم التسليم",
+  ).length;
+  const completionRate =
+    orders.length > 0 ? Math.round((completedCount / orders.length) * 100) : 0;
 
   function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,13 +86,13 @@ export default function Dashboard() {
       <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="طلبات جديدة"
-          value={summary.newOrders + added}
+          value={newOrderCount}
           icon="fiber_new"
           note="بانتظار الموافقة الفنية"
         />
         <StatCard
           title="قيد التنفيذ"
-          value={summary.inProgress}
+          value={inProgressCount}
           icon="build_circle"
           note="في صالة الصيانة المركزية"
         />
@@ -113,12 +121,12 @@ export default function Dashboard() {
       <section className="card">
         <div className="flex items-center justify-between">
           <h2 className="font-bold text-lg">معدل الإنجاز اليومي</h2>
-          <strong className="text-xl text-accent">{summary.completion}%</strong>
+          <strong className="text-xl text-accent">{completionRate}%</strong>
         </div>
         <div className="h-3 bg-soft rounded-full mt-3 overflow-hidden">
           <div
             className="h-full bg-accent rounded-full"
-            style={{ width: summary.completion + "%" }}
+            style={{ width: completionRate + "%" }}
           />
         </div>
         <p className="text-muted mt-2">متوسط التسليم: 54 دقيقة / للمركبة</p>

@@ -43,12 +43,25 @@ export default function Inventory() {
 
   function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) return;
+    const qty = Number(quantity);
+    const itemPrice = Number(price);
+    const minQty = Number(minimum);
+    if (
+      !name.trim() ||
+      !Number.isFinite(qty) ||
+      qty < 0 ||
+      !Number.isFinite(itemPrice) ||
+      itemPrice < 0 ||
+      !Number.isFinite(minQty) ||
+      minQty < 0
+    ) {
+      return;
+    }
     onAdd({
       name: name.trim(),
-      quantity: Number(quantity),
-      price: Number(price),
-      minimum: Number(minimum),
+      quantity: Math.floor(qty),
+      price: itemPrice,
+      minimum: Math.floor(minQty),
     });
     setName("");
     setQuantity("");
@@ -225,9 +238,10 @@ export default function Inventory() {
                         min="0"
                         step="1"
                         value={item.quantity}
-                        onChange={(event) =>
-                          onQuantity(item.id, Number(event.target.value))
-                        }
+                        onChange={(event) => {
+                          if (event.target.value === "") return;
+                          onQuantity(item.id, Number(event.target.value));
+                        }}
                       />
                       <button
                         aria-label="زيادة الكمية"
