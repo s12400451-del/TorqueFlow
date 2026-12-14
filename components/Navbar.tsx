@@ -1,3 +1,5 @@
+import AuthButtons from "../app/components/AuthButtons";
+
 interface NavbarProps {
   activePage: "home" | "about";
 }
@@ -14,10 +16,7 @@ export default function Navbar({ activePage }: NavbarProps) {
         <a href="#contact">تواصل معنا</a>
       </div>
 
-      <div className="btns">
-        <a href="/login">دخول</a>
-        <a href="/register" className="red">إنشاء حساب</a>
-      </div>
+      <AuthButtons />
     </nav>
   );
 }

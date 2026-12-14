@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import SiteNav from "../components/SiteNav";
-import AdminBar from "../components/AdminBar";
 import SiteFooter from "../components/SiteFooter";
+import type { MaintenanceRequest } from "../types";
 
 type Customer = {
   id: string;
@@ -79,27 +79,85 @@ function CustomersPage() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("4421");
   const [userName, setUserName] = useState("");
-  const [userRole, setUserRole] = useState("غير مسجل");
+  const [userRole, setUserRole] = useState("");
+  const [list, setList] = useState<Customer[]>(customers);
+  const [activeOrders, setActiveOrders] = useState(0);
+  const [showForm, setShowForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newCar, setNewCar] = useState("");
 
   useEffect(() => {
     const name = window.localStorage.getItem("tf-name");
     const role = window.localStorage.getItem("tf-role");
-    if (name !== null) {
-      setUserName(name);
+    if (role !== "عميل" && role !== "مديرة النظام") {
+      window.location.href = "/login";
+      return;
     }
-    if (role !== null) {
-      setUserRole(role);
+
+    setUserName(name || "");
+    setUserRole(role);
+
+    const savedCustomers = window.localStorage.getItem("torqueflow-customers");
+    if (savedCustomers !== null) {
+      setList(JSON.parse(savedCustomers));
+    }
+
+    const savedRequests = window.localStorage.getItem("requests");
+    if (savedRequests !== null) {
+      const requests: MaintenanceRequest[] = JSON.parse(savedRequests);
+      setActiveOrders(
+        requests.filter((request) => request.status !== "تم التسليم").length,
+      );
     }
   }, []);
 
   const isCustomer = userRole === "عميل";
+  const isManager = userRole === "مديرة النظام";
 
-  const visibleCustomers = customers.filter((customer) => {
-    if (isCustomer) {
-      return customer.name === userName;
+  let visibleCustomers: Customer[] = [];
+  if (isCustomer) {
+    visibleCustomers = list.filter((customer) => customer.name === userName);
+  } else if (isManager) {
+    visibleCustomers = list;
+  }
+
+  let totalCars = 0;
+  for (const customer of visibleCustomers) {
+    totalCars = totalCars + customer.cars;
+  }
+
+  function handleAddCustomer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isManager) {
+      return;
     }
-    return true;
-  });
+    if (newName.trim() === "" || newPhone.trim() === "") {
+      return;
+    }
+
+    const newCustomer: Customer = {
+      id: String(4500 + list.length),
+      name: newName.trim(),
+      phone: newPhone.trim(),
+      email: newEmail.trim() || "-",
+      car: newCar.trim() || "-",
+      cars: 1,
+      orders: 0,
+      lastVisit: "اليوم",
+      badge: "ملف عميل مميز",
+    };
+    const updated = [newCustomer, ...list];
+    setList(updated);
+    window.localStorage.setItem("torqueflow-customers", JSON.stringify(updated));
+    setSelectedId(newCustomer.id);
+    setNewName("");
+    setNewPhone("");
+    setNewEmail("");
+    setNewCar("");
+    setShowForm(false);
+  }
 
   const filteredCustomers = visibleCustomers.filter((customer) => {
     const text = query.trim();
@@ -128,7 +186,6 @@ function CustomersPage() {
   return (
     <>
       <SiteNav active="customers" />
-      <AdminBar active="customers" />
 
       <main className="page-wrap">
         <section className="page-head panel">
@@ -151,17 +208,17 @@ function CustomersPage() {
             <div className="mini-stats">
               <div className="mini-stat">
                 <small>إجمالي العملاء</small>
-                <strong>124</strong>
+                <strong>{list.length}</strong>
                 <span>عميل</span>
               </div>
               <div className="mini-stat">
-                <small>بيانات نشطة</small>
-                <strong>148</strong>
-                <span>خدمة</span>
+                <small>مركبات مسجلة</small>
+                <strong>{totalCars}</strong>
+                <span>مركبة</span>
               </div>
               <div className="mini-stat">
-                <small>طلبات معلقة</small>
-                <strong className="accent">19</strong>
+                <small>طلبات جارية</small>
+                <strong className="accent">{activeOrders}</strong>
                 <span>طلب</span>
               </div>
             </div>
@@ -177,18 +234,54 @@ function CustomersPage() {
             onChange={(event) => setQuery(event.target.value)}
           />
 
-          <button type="button" className="ghost-pill">
-            ⏱ فترة سريعة
-          </button>
-          <button type="button" className="ghost-pill">
-            ◎ المتأخرون فقط
-          </button>
           {!isCustomer && (
-            <button type="button" className="btn-red">
+            <button
+              type="button"
+              className="btn-red"
+              onClick={() => setShowForm(!showForm)}
+            >
               + إضافة عميل
             </button>
           )}
         </div>
+
+        {showForm && isManager && (
+          <form
+            className="search-bar panel"
+            style={{ flexWrap: "wrap" }}
+            onSubmit={handleAddCustomer}
+          >
+            <input
+              className="search-input"
+              placeholder="اسم العميل"
+              required
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+            />
+            <input
+              className="search-input"
+              placeholder="رقم الهاتف"
+              required
+              value={newPhone}
+              onChange={(event) => setNewPhone(event.target.value)}
+            />
+            <input
+              className="search-input"
+              placeholder="البريد الإلكتروني"
+              value={newEmail}
+              onChange={(event) => setNewEmail(event.target.value)}
+            />
+            <input
+              className="search-input"
+              placeholder="المركبة"
+              value={newCar}
+              onChange={(event) => setNewCar(event.target.value)}
+            />
+            <button type="submit" className="btn-red">
+              حفظ العميل
+            </button>
+          </form>
+        )}
 
         <div className="cust-grid">
           <div className="panel table-panel">
@@ -197,7 +290,7 @@ function CustomersPage() {
               <span className="muted">
                 {isCustomer
                   ? "سجلك الشخصي فقط"
-                  : `عرض ${filteredCustomers.length} من أصل 124 سجل`}
+                  : `عرض ${filteredCustomers.length} من أصل ${visibleCustomers.length} سجل`}
               </span>
             </div>
 
@@ -255,9 +348,12 @@ function CustomersPage() {
                           >
                             الملف
                           </button>
-                          <button type="button" className="mini-btn">
+                          <a
+                            href={isCustomer ? "/my-invoices" : "/invoices"}
+                            className="mini-btn"
+                          >
                             🧾
-                          </button>
+                          </a>
                         </div>
                       </td>
                     </tr>
@@ -276,24 +372,9 @@ function CustomersPage() {
 
             {!isCustomer && (
               <div className="table-foot">
-                <span className="muted">الصفحة 1 من 29</span>
-                <div className="pager">
-                  <button type="button" className="pager-btn">
-                    ‹
-                  </button>
-                  <button type="button" className="pager-btn active">
-                    1
-                  </button>
-                  <button type="button" className="pager-btn">
-                    2
-                  </button>
-                  <button type="button" className="pager-btn">
-                    3
-                  </button>
-                  <button type="button" className="pager-btn">
-                    ›
-                  </button>
-                </div>
+                <span className="muted">
+                  إجمالي السجلات المعروضة: {filteredCustomers.length}
+                </span>
               </div>
             )}
           </div>
@@ -345,11 +426,14 @@ function CustomersPage() {
               </div>
 
               <div className="profile-actions">
-                <a href="/invoices" className="btn-outline">
+                <a
+                  href={isCustomer ? "/my-invoices" : "/invoices"}
+                  className="btn-outline"
+                >
                   🧾 سجل الفواتير
                 </a>
                 <a
-                  href={isCustomer ? "/invoices" : "/dashboard"}
+                  href={isCustomer ? "/my-invoices" : "/dashboard"}
                   className="btn-red"
                 >
                   {isCustomer ? "🧾 فواتيري" : "فتح أمر صيانة / الملف"}

@@ -6,6 +6,7 @@ export type Car = {
   model: string;
   year: number;
   mileage: number;
+  owner?: string;
 };
 
 // شكل بيانات طلب الصيانة
@@ -16,4 +17,6 @@ export type MaintenanceRequest = {
   date: string;
   description: string;
   status: string;
+  owner?: string;
+  paid?: boolean;
 };

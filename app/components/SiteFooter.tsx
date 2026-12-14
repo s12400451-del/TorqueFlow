@@ -24,7 +24,7 @@ function SiteFooter() {
       <div className="footer-links">
         <a href="/cars">عن المركز</a>
         {isCustomer ? (
-          <a href="/invoices">فواتيري</a>
+          <a href="/my-invoices">فواتيري</a>
         ) : (
           <a href="/dashboard">لوحة التحكم</a>
         )}

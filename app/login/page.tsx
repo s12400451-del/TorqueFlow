@@ -23,7 +23,7 @@ function LoginPage() {
       window.localStorage.setItem("tf-name", data.name);
       window.localStorage.setItem("tf-role", data.role);
       window.location.href =
-        data.role === "عميل" ? "/invoices" : "/dashboard";
+        data.role === "عميل" ? "/my-invoices" : "/dashboard";
     } else {
       setError(data.message);
     }

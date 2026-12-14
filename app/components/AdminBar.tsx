@@ -1,80 +1,47 @@
 "use client";
 
 /* eslint-disable @next/next/no-html-link-for-pages -- plain links are used across the project */
-import { useEffect, useState } from "react";
 
 type AdminBarProps = {
-  active: "dashboard" | "invoices" | "customers" | "operations" | "inventory" | "reports";
+  active:
+    | "dashboard"
+    | "dashboard/board"
+    | "invoices"
+    | "customers"
+    | "operations"
+    | "inventory"
+    | "reports"
+    | "my-dashboard"
+    | "my-invoices";
 };
 
+const tabs: { route: string; label: string }[] = [
+  { route: "dashboard", label: "لوحة التحكم" },
+  { route: "dashboard/board", label: "تدفق الصيانة" },
+  { route: "operations", label: "العمليات" },
+  { route: "inventory", label: "المخزون" },
+  { route: "reports", label: "التقارير" },
+  { route: "invoices", label: "الفواتير" },
+  { route: "customers", label: "دليل العملاء" },
+  { route: "my-dashboard", label: "لوحة الصيانة" },
+];
+
 function AdminBar({ active }: AdminBarProps) {
-  const [userName, setUserName] = useState("زائر");
-  const [userRole, setUserRole] = useState("غير مسجل");
-
-  useEffect(() => {
-    const name = window.localStorage.getItem("tf-name");
-    const role = window.localStorage.getItem("tf-role");
-    if (name !== null) {
-      setUserName(name);
-    }
-    if (role !== null) {
-      setUserRole(role);
-    }
-  }, []);
-
-  function logout() {
-    window.localStorage.removeItem("tf-name");
-    window.localStorage.removeItem("tf-role");
-  }
-
-  const isCustomer = userRole === "عميل";
-
   return (
     <div className="admin-bar">
       <div className="admin-bar-inner">
         <div className="admin-tabs">
-          {!isCustomer && (
+          {tabs.map((tab) => (
             <a
-              href="/dashboard"
-              className={active === "dashboard" ? "admin-tab active" : "admin-tab"}
+              key={tab.route}
+              href={"/" + tab.route}
+              className={
+                active === tab.route ? "admin-tab active" : "admin-tab"
+              }
             >
-              لوحة التحكم
-            </a>
-          )}
-          <a
-            href="/invoices"
-            className={active === "invoices" ? "admin-tab active" : "admin-tab"}
-          >
-            {isCustomer ? "فواتيري" : "الفواتير"}
-          </a>
-          <a
-            href="/customers"
-            className={active === "customers" ? "admin-tab active" : "admin-tab"}
-          >
-            {isCustomer ? "ملفي" : "دليل العملاء"}
-          </a>
-          {!isCustomer && [
-            ["dashboard/board", "تدفق الصيانة"],
-            ["operations", "العمليات"],
-            ["inventory", "المخزون"],
-            ["reports", "التقارير"],
-          ].map(([route, label]) => (
-            <a key={route} href={`/${route}`}
-              className={active === route ? "admin-tab active" : "admin-tab"}>
-              {label}
+              {tab.label}
             </a>
           ))}
-        </div>
-
-        <div className="admin-user">
-          <span className="admin-avatar">{userName[0]}</span>
-          <span className="admin-user-text">
-            <strong>{userName}</strong>
-            <small>{userRole}</small>
-          </span>
-          <a href="/login" className="admin-logout" onClick={logout}>
-            خروج
-          </a>
         </div>
       </div>
     </div>

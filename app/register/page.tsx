@@ -9,11 +9,9 @@ function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setDone(false);
 
     if (password !== confirm) {
       setError("كلمتا السر غير متطابقتين.");
@@ -25,11 +23,13 @@ function RegisterPage() {
       body: JSON.stringify({ action: "register", name, email, password }),
     });
 
+    const data = await res.json();
     if (res.ok) {
-      setError("");
-      setDone(true);
+      window.localStorage.setItem("tf-name", data.name);
+      window.localStorage.setItem("tf-role", data.role);
+      window.location.href =
+        data.role === "عميل" ? "/my-invoices" : "/dashboard";
     } else {
-      const data = await res.json();
       setError(data.message);
     }
   }
@@ -74,11 +74,6 @@ function RegisterPage() {
           </div>
 
           {error && <p className="lg-error">⚠️ {error}</p>}
-          {done && (
-            <p className="lg-center">
-              ✅ تم إنشاء الحساب، أهلاً {name}. <a href="/login">سجل دخولك الآن</a>
-            </p>
-          )}
 
           <button type="submit" className="lg-submit">إنشاء حساب</button>
         </form>
