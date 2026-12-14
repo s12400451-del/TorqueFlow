@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import "./tracking.css";
 import type { Car, MaintenanceRequest } from "../types";
 import { servicePrices, statusList } from "../services";
+import SiteNav from "../components/SiteNav";
 
 // المراحل الخمسة
 const steps = [
@@ -29,6 +30,8 @@ export default function TrackingPage() {
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [updatedAt, setUpdatedAt] = useState("");
+  const [userName, setUserName] = useState("");
+  const [userRole, setUserRole] = useState("");
 
   // قراءة السيارات والطلبات من المتصفح (نفس اللي حفظته الداش بورد)
   function loadData() {
@@ -38,13 +41,21 @@ export default function TrackingPage() {
     const carsList: Car[] = savedCars ? JSON.parse(savedCars) : [];
     const requestsList: MaintenanceRequest[] = savedRequests ? JSON.parse(savedRequests) : [];
 
+    const role = localStorage.getItem("tf-role") || "";
+    const name = localStorage.getItem("tf-name") || "";
+
+    let visibleCarsList = carsList;
+    if (role === "عميل") {
+      visibleCarsList = carsList.filter((car) => (car.owner || "أحمد منصور") === name);
+    }
+
     setCars(carsList);
     setRequests(requestsList);
 
     // إذا السيارة المحددة مش موجودة، نختار أول سيارة
-    const stillThere = carsList.some((car) => car.id === selectedId);
+    const stillThere = visibleCarsList.some((car) => car.id === selectedId);
     if (!stillThere) {
-      setSelectedId(carsList.length > 0 ? carsList[0].id : null);
+      setSelectedId(visibleCarsList.length > 0 ? visibleCarsList[0].id : null);
     }
 
     setUpdatedAt(new Date().toLocaleTimeString("ar"));
@@ -52,12 +63,31 @@ export default function TrackingPage() {
 
   // أول ما تفتح الصفحة
   useEffect(() => {
+    const role = localStorage.getItem("tf-role");
+    if (role !== "عميل" && role !== "مديرة النظام") {
+      window.location.href = "/login";
+      return;
+    }
+    setUserName(localStorage.getItem("tf-name") || "");
+    setUserRole(role);
     loadData();
   }, []);
 
+  // العميل يشوف سياراته وطلباته فقط، والمديرة تشوف الكل
+  let visibleCars = cars;
+  let visibleRequests = requests;
+  if (userRole === "عميل") {
+    visibleCars = cars.filter((car) => (car.owner || "أحمد منصور") === userName);
+    visibleRequests = requests.filter((request) => (request.owner || "أحمد منصور") === userName);
+  }
+  if (userRole === "") {
+    visibleCars = [];
+    visibleRequests = [];
+  }
+
   // ===== السيارة والطلب الحالي =====
-  const selectedCar = cars.find((car) => car.id === selectedId);
-  const carRequests = requests.filter((request) => request.carId === selectedId);
+  const selectedCar = visibleCars.find((car) => car.id === selectedId);
+  const carRequests = visibleRequests.filter((request) => request.carId === selectedId);
   const currentRequest = carRequests[carRequests.length - 1]; // آخر طلب
 
   // رقم المرحلة الحالية (0 إلى 4)
@@ -78,6 +108,7 @@ export default function TrackingPage() {
 
   // للتجربة: ينقل الطلب للمرحلة اللي بعدها (مثل ما يعمل الفني)
   function advanceStage() {
+    if (userRole !== "مديرة النظام") return;
     if (!currentRequest || stage >= statusList.length - 1) return;
 
     const updated = requests.map((request) =>
@@ -92,23 +123,7 @@ export default function TrackingPage() {
 
   return (
     <>
-      <nav className="nav">
-        <h1 className="logo">TorqueFlow 🚘</h1>
-
-        <div className="links">
-          <a href="/">الرئيسية</a>
-          <a href="/#services">خدماتنا</a>
-          <a href="/about">من نحن</a>
-          <a href="/dashboard">لوحة التحكم</a>
-          <a href="/tracking" className="active">تتبع الصيانة</a>
-          <a href="/invoices">الفواتير</a>
-        </div>
-
-        <div className="btns">
-          <a href="/login">دخول</a>
-          <a href="/register" className="red">تسجيل الدخول</a>
-        </div>
-      </nav>
+      <SiteNav active="tracking" />
 
       <main className="tr-page">
 
@@ -127,8 +142,8 @@ export default function TrackingPage() {
               value={selectedId ?? ""}
               onChange={(e) => setSelectedId(Number(e.target.value))}
             >
-              {cars.length === 0 && <option value="">ما في سيارات مسجلة</option>}
-              {cars.map((car) => (
+              {visibleCars.length === 0 && <option value="">ما في سيارات مسجلة</option>}
+              {visibleCars.map((car) => (
                 <option key={car.id} value={car.id}>
                   {car.brand} {car.model} {car.year} (لوحة: {car.plate})
                 </option>
@@ -158,10 +173,10 @@ export default function TrackingPage() {
                 <h2>مسار مركز خدمات السيارات الهندسي</h2>
 
                 <div className="tr-head-actions">
-                  {/* للتجربة بس: بيمثل الفني وهو بيحدث الحالة */}
-                  {stage < statusList.length - 1 && (
+                  {/* تحديث المرحلة متاح للمديرة فقط */}
+                  {userRole === "مديرة النظام" && stage < statusList.length - 1 && (
                     <button className="tr-demo" onClick={advanceStage}>
-                      ▶ تجربة: انقل للمرحلة التالية
+                      ▶ نقل الطلب للمرحلة التالية
                     </button>
                   )}
                   <small className="tr-pill">
@@ -266,15 +281,15 @@ export default function TrackingPage() {
 
               <div className="tr-photos">
                 <div className="tr-photo">
-                  <img src="/work1.jpg" alt="" />
+                  <img src="/images/customer-car.jpg" alt="" />
                   <p>فحص سماكة الديسك الأمامي</p>
                 </div>
                 <div className="tr-photo">
-                  <img src="/work2.jpg" alt="" />
+                  <img src="/images/customer-car.jpg" alt="" />
                   <p>سحب وتنظيف زيت الهيدروليك</p>
                 </div>
                 <div className="tr-photo">
-                  <img src="/work3.jpg" alt="" />
+                  <img src="/images/customer-car.jpg" alt="" />
                   <p>معايرة حساسات ABS الإلكترونية</p>
                 </div>
               </div>

@@ -1,9 +1,10 @@
 "use client";
 
-import AdminBar from "../components/AdminBar";
 import { useState, useEffect } from "react";
 import "./dashboard.css";
 import type { Car, MaintenanceRequest } from "../types";
+import SiteNav from "../components/SiteNav";
+import AdminBar from "../components/AdminBar";
 
 // أنواع الخدمات المتاحة
 const services = [
@@ -21,6 +22,7 @@ const firstCar: Car = {
   model: "Corolla",
   year: 2018,
   mileage: 86400,
+  owner: "أحمد منصور",
 };
 
 export default function DashboardPage() {
@@ -28,6 +30,8 @@ export default function DashboardPage() {
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [userName, setUserName] = useState("");
+  const [userRole, setUserRole] = useState("");
 
   // ===== حقول فورم إضافة سيارة =====
   const [plate, setPlate] = useState("");
@@ -49,6 +53,15 @@ export default function DashboardPage() {
 
   // أول ما تفتح الصفحة: نقرأ البيانات المحفوظة بالمتصفح
   useEffect(() => {
+    const name = localStorage.getItem("tf-name");
+    const role = localStorage.getItem("tf-role");
+    if (role !== "عميل" && role !== "مديرة النظام") {
+      window.location.href = "/login";
+      return;
+    }
+    setUserName(name || "");
+    setUserRole(role);
+
     const savedCars = localStorage.getItem("cars");
     const savedRequests = localStorage.getItem("requests");
 
@@ -64,6 +77,18 @@ export default function DashboardPage() {
 
     setLoaded(true);
   }, []);
+
+  // العميل يشوف سياراته وطلباته فقط، والمديرة تشوف الكل
+  let visibleCars = cars;
+  let visibleRequests = requests;
+  if (userRole === "عميل") {
+    visibleCars = cars.filter((car) => (car.owner || "أحمد منصور") === userName);
+    visibleRequests = requests.filter((request) => (request.owner || "أحمد منصور") === userName);
+  }
+  if (userRole === "") {
+    visibleCars = [];
+    visibleRequests = [];
+  }
 
   // كل ما تتغير السيارات: نحفظها
   useEffect(() => {
@@ -103,6 +128,7 @@ export default function DashboardPage() {
       model: model.trim(),
       year: yearNumber,
       mileage: 0,
+      owner: userName,
     };
 
     setCars([...cars, newCar]);
@@ -147,11 +173,11 @@ export default function DashboardPage() {
 
   // لما يضغط على كرت من الخدمات السريعة
   function chooseService(name: string) {
-    if (cars.length === 0) {
+    if (visibleCars.length === 0) {
       setMessage("أضف سيارة أولاً قبل طلب الصيانة");
       return;
     }
-    setBookingCarId(bookingCarId ?? cars[0].id);
+    setBookingCarId(bookingCarId ?? visibleCars[0].id);
     setService(name);
     setBookingError("");
     setMessage("");
@@ -173,6 +199,8 @@ export default function DashboardPage() {
       date: date,
       description: description,
       status: "قيد المراجعة",
+      owner: userName,
+      paid: false,
     };
 
     setRequests([...requests, newRequest]);
@@ -181,36 +209,26 @@ export default function DashboardPage() {
   }
 
   // السيارة اللي عم نحجزلها (إذا في وحدة)
-  const bookingCar = cars.find((car) => car.id === bookingCarId);
+  const bookingCar = visibleCars.find((car) => car.id === bookingCarId);
+  let activeRequests = 0;
+  for (const request of visibleRequests) {
+    if (request.status !== "تم التسليم") {
+      activeRequests = activeRequests + 1;
+    }
+  }
 
   return (
     <>
-      <nav className="nav">
-        <h1 className="logo">TorqueFlow 🚘</h1>
+      <SiteNav active="dashboard" />
+      {userRole === "مديرة النظام" && <AdminBar active="dashboard" />}
 
-        <div className="links">
-          <a href="/">الرئيسية</a>
-          <a href="/#services">خدماتنا</a>
-          <a href="/about">من نحن</a>
-          <a href="/dashboard" className="active">لوحة التحكم</a>
-          <a href="/tracking">تتبع الصيانة</a>
-          <a href="/invoices">الفواتير</a>
-        </div>
-
-        <div className="btns">
-          <a href="/login">دخول</a>
-          <a href="/register" className="red">تسجيل الدخول</a>
-        </div>
-      </nav>
-
-      <AdminBar active="dashboard" />
       <main className="db-page">
 
         {/* 1. الترحيب والإحصائيات */}
         <section className="db-top">
           <div>
             <p className="tag">🚘 لوحة تحكم المركبات الشخصية</p>
-            <h1>أهلاً بك، أحمد</h1>
+            <h1>أهلاً بك، {userName || "زائر"}</h1>
             <p className="db-gray">
               أدر أسطول سياراتك، تتبع السجل الهندسي والميكانيكي، واطلب مواعيد الصيانة الدورية المعتمدة في مركز تورك فلو (TorqueFlow).
             </p>
@@ -221,14 +239,14 @@ export default function DashboardPage() {
               <div className="db-icon">🚘</div>
               <div>
                 <small>المركبات النشطة</small>
-                <p>{cars.length} سيارة</p>
+                <p>{visibleCars.length} سيارة</p>
               </div>
             </div>
             <div className="db-stat">
               <div className="db-icon">🛠</div>
               <div>
                 <small>طلبات الصيانة</small>
-                <p>{requests.length} جارية</p>
+                <p>{activeRequests} جارية</p>
               </div>
             </div>
           </div>
@@ -299,13 +317,13 @@ export default function DashboardPage() {
           <div className="db-main">
             <div className="db-row" style={{ marginBottom: "16px" }}>
               <h2 className="db-title">سياراتي المسجلة</h2>
-              <small className="db-pill">{cars.length} مركبة مسجلة</small>
+              <small className="db-pill">{visibleCars.length} مركبة مسجلة</small>
             </div>
 
             {message && <p className="db-success">{message}</p>}
 
             {/* إذا ما في سيارات */}
-            {cars.length === 0 && (
+            {visibleCars.length === 0 && (
               <section className="db-box db-empty">
                 <h3>ما عندك سيارات مسجلة</h3>
                 <p className="db-gray">أضف سيارتك من النموذج على اليمين.</p>
@@ -313,9 +331,9 @@ export default function DashboardPage() {
             )}
 
             {/* كرت لكل سيارة */}
-            {cars.map((car) => {
+            {visibleCars.map((car) => {
               // طلبات هالسيارة بس
-              const carRequests = requests.filter((request) => request.carId === car.id);
+              const carRequests = visibleRequests.filter((request) => request.carId === car.id);
 
               return (
                 <section className="db-box" key={car.id}>
@@ -333,7 +351,7 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="db-photo">
-                    <img src="/car.jpg" alt={car.model} />
+                    <img src="/images/customer-car.jpg" alt={car.model} />
                     <p>
                       سجل المسافات: {car.mileage > 0 ? car.mileage.toLocaleString() + " كم" : "غير مسجل"}
                     </p>

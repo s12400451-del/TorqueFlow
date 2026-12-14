@@ -263,3 +263,6 @@
     display: none;
   }
 }
+.iv-unpaid {
+  color: #d97706;
+}
