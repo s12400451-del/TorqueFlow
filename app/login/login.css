@@ -1,0 +1,33 @@
+.lg-page { max-width: 430px; margin: 0 auto; padding: 16px; color: var(--text); }
+.lg-page h1, .lg-page h2, .lg-page p { margin: 0; }
+.lg-page span { color: inherit; }
+.lg-page a { color: var(--main); }
+
+.lg-demo { display: flex; gap: 10px; background: var(--main-soft); border: 1px solid var(--border); padding: 14px; border-radius: 12px; font-size: 13px; }
+.lg-demo small { background: var(--panel); padding: 2px 8px; border-radius: 10px; }
+.lg-demo-icon { background: var(--panel); border-radius: 8px; padding: 8px; height: fit-content; }
+
+.lg-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 14px; }
+.lg-brand { display: flex; align-items: center; gap: 10px; }
+.lg-brand h1 { font-size: 18px; }
+.lg-logo { background: var(--main-soft); border-radius: 10px; padding: 8px; }
+.lg-status { margin-right: auto; background: var(--soft); border-radius: 12px; padding: 4px 8px; font-size: 11px; }
+
+.lg-tabs { display: flex; margin-top: 14px; background: var(--soft); border-radius: 12px; padding: 4px; }
+.lg-page .lg-tabs a { flex: 1; text-align: center; padding: 10px; border-radius: 10px; color: var(--muted); font-size: 14px; }
+.lg-page .lg-tabs a.lg-active { background: var(--main); color: #ffffff; font-weight: bold; }
+
+.lg-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 6px; font-size: 13px; }
+.lg-page .lg-muted, .lg-page .lg-brand p { color: var(--muted); font-size: 12px; }
+.lg-shield { font-size: 26px; }
+
+.lg-input { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; }
+.lg-input input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text); padding: 12px 0; direction: ltr; text-align: right; }
+.lg-input button { background: none; border: none; cursor: pointer; }
+
+.lg-page .lg-error { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 10px; margin-top: 14px; font-size: 13px; }
+.lg-submit { width: 100%; margin-top: 12px; padding: 13px; background: var(--main); color: #ffffff; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+.lg-page .lg-center { text-align: center; margin-top: 14px; }
+
+.lg-cards { display: flex; gap: 12px; }
+.lg-cards .lg-box { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 12px; }
