@@ -39,7 +39,7 @@
   color: #64748b;
 }
 
-/* 1. العنوان */
+/* 1. Heading */
 .tr-header {
   display: flex;
   flex-wrap: wrap;
@@ -64,7 +64,7 @@
   font-size: 15px;
 }
 
-/* لما ما في سيارة أو طلب */
+/* Empty state when there is no car or request */
 .tr-empty {
   text-align: center;
 }
@@ -76,7 +76,7 @@
   font-weight: bold;
 }
 
-/* 2. المراحل */
+/* 2. Stages */
 .tr-steps {
   display: flex;
   gap: 12px;
@@ -148,7 +148,7 @@
   margin-top: 4px;
 }
 
-/* زر التجربة (فوق المراحل) */
+/* Demo button (above stages) */
 .tr-head-actions {
   display: flex;
   flex-wrap: wrap;
@@ -172,7 +172,7 @@
   background-color: #263349;
 }
 
-/* 3. بيانات الأمر + الملخص المالي */
+/* 3. Order details and financial summary */
 .tr-grid {
   display: flex;
   flex-wrap: wrap;
@@ -274,7 +274,7 @@
   color: #dc2626;
 }
 
-/* زر تحديث الحالة */
+/* Status refresh button */
 .tr-btn {
   width: 100%;
   padding: 13px;
@@ -292,7 +292,7 @@
   background-color: #873605;
 }
 
-/* 4. الصور */
+/* 4. Photos */
 .tr-photos {
   display: flex;
   gap: 16px;

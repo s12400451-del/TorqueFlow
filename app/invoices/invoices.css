@@ -1,5 +1,7 @@
 .iv-page {
+  width: 100%;
   max-width: 1200px;
+  min-width: 0;
   margin: 0 auto;
   padding: 30px 20px;
 }
@@ -39,7 +41,7 @@
   gap: 10px;
 }
 
-/* 1. العنوان */
+/* 1. Heading */
 .iv-header h1 {
   font-size: 34px;
   margin: 8px 0;
@@ -47,6 +49,7 @@
 
 .iv-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -71,7 +74,7 @@
   background-color: #873605;
 }
 
-/* 2. الإحصائيات */
+/* 2. Statistics */
 .iv-stats {
   display: flex;
   flex-wrap: wrap;
@@ -112,13 +115,14 @@
   color: #16a34a;
 }
 
-/* 3. الجدول */
+/* 3. Table */
 .iv-table-wrap {
   overflow-x: auto;
 }
 
 .iv-table {
   width: 100%;
+  min-width: 860px;
   border-collapse: collapse;
   margin-top: 20px;
   background-color: white;
@@ -131,6 +135,7 @@
   font-size: 14px;
   text-align: right;
   padding: 14px 16px;
+  white-space: nowrap;
 }
 
 .iv-table td {
@@ -147,6 +152,7 @@
   color: #a84608;
   font-weight: bold;
   font-size: 17px;
+  white-space: nowrap;
 }
 
 .iv-status {
@@ -175,7 +181,7 @@
   color: white;
 }
 
-/* بنود الفاتورة */
+/* Invoice line items */
 .iv-items {
   background-color: #f5f7fc;
 }
@@ -195,7 +201,7 @@
   margin-bottom: 16px;
 }
 
-/* لما ما في فواتير */
+/* Empty state when there are no invoices */
 .iv-empty-row {
   text-align: center;
   padding: 30px 10px;
@@ -208,7 +214,7 @@
   font-weight: bold;
 }
 
-/* تفاصيل الفاتورة */
+/* Invoice details */
 .iv-details {
   box-shadow: 0 6px 18px rgba(20, 36, 58, 0.1);
 }
@@ -226,9 +232,15 @@
 
 .iv-close {
   cursor: pointer;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  padding: 4px 8px;
 }
 
-/* 4. المعاينة الفاضية */
+/* 4. Empty preview */
 .iv-preview {
   max-width: 440px;
 }
@@ -252,7 +264,7 @@
   font-weight: bold;
 }
 
-/* عند الطباعة: نخفي الأشياء اللي ما بدنا إياها */
+/* Hide non-printable elements when printing */
 @media print {
   .nav,
   footer,

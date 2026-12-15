@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import "./tracking.css";
-import type { Car, MaintenanceRequest } from "../types";
+import type { Car, MaintenanceRequest } from "@/types";
+import { useStoredValue } from "@/hooks/useStoredValue";
 import { servicePrices, statusList } from "../services";
 import SiteNav from "../components/SiteNav";
+import SiteFooter from "../components/SiteFooter";
 
-// المراحل الخمسة
+// The five stages
 const steps = [
   { title: "1. جديد", text: "تم استلام الطلب وفتح بطاقة التقرير", icon: "📋" },
   { title: "2. فحص", text: "تشخيص كمبيوتر وفحص المركبة", icon: "🔍" },
@@ -15,7 +19,7 @@ const steps = [
   { title: "5. تم التسليم", text: "إصدار الشهادة وإعادة المفتاح للعميل", icon: "🔑" },
 ];
 
-// تقرير المركز حسب المرحلة
+// Center report per stage
 const reports = [
   "تم استلام الطلب وهو قيد المراجعة من فريق المركز.",
   "جاري فحص المركبة وتشخيص الأعطال بالأجهزة المعتمدة.",
@@ -25,16 +29,19 @@ const reports = [
 ];
 
 export default function TrackingPage() {
-  // ===== البيانات =====
+  const router = useRouter();
+  // ===== Data =====
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [updatedAt, setUpdatedAt] = useState("");
-  const [userName, setUserName] = useState("");
-  const [userRole, setUserRole] = useState("");
+  const storedName = useStoredValue("tf-name");
+  const storedRole = useStoredValue("tf-role");
+  const userName = storedName ?? "";
+  const userRole = storedRole ?? "";
 
-  // قراءة السيارات والطلبات من المتصفح (نفس اللي حفظته الداش بورد)
-  function loadData() {
+  // Read cars and requests from the browser (saved by the dashboard)
+  const loadData = useCallback(() => {
     const savedCars = localStorage.getItem("cars");
     const savedRequests = localStorage.getItem("requests");
 
@@ -52,28 +59,32 @@ export default function TrackingPage() {
     setCars(carsList);
     setRequests(requestsList);
 
-    // إذا السيارة المحددة مش موجودة، نختار أول سيارة
-    const stillThere = visibleCarsList.some((car) => car.id === selectedId);
-    if (!stillThere) {
-      setSelectedId(visibleCarsList.length > 0 ? visibleCarsList[0].id : null);
-    }
+    // Fall back to the first car if the selected one no longer exists
+    setSelectedId((prev) => {
+      const stillThere = visibleCarsList.some((car) => car.id === prev);
+      if (stillThere) return prev;
+      return visibleCarsList.length > 0 ? visibleCarsList[0].id : null;
+    });
 
     setUpdatedAt(new Date().toLocaleTimeString("ar"));
-  }
-
-  // أول ما تفتح الصفحة
-  useEffect(() => {
-    const role = localStorage.getItem("tf-role");
-    if (role !== "عميل" && role !== "مديرة النظام") {
-      window.location.href = "/login";
-      return;
-    }
-    setUserName(localStorage.getItem("tf-name") || "");
-    setUserRole(role);
-    loadData();
   }, []);
 
-  // العميل يشوف سياراته وطلباته فقط، والمديرة تشوف الكل
+  // On initial page load
+  useEffect(() => {
+    const role = localStorage.getItem("tf-role");
+    if (role === "مديرة النظام") {
+      router.replace("/operations");
+      return;
+    }
+    if (role !== "عميل") {
+      router.replace("/login");
+      return;
+    }
+    const frame = requestAnimationFrame(loadData);
+    return () => cancelAnimationFrame(frame);
+  }, [loadData, router]);
+
+  // Customers see only their own cars and requests; managers see everything
   let visibleCars = cars;
   let visibleRequests = requests;
   if (userRole === "عميل") {
@@ -85,12 +96,12 @@ export default function TrackingPage() {
     visibleRequests = [];
   }
 
-  // ===== السيارة والطلب الحالي =====
+  // ===== Current car and request =====
   const selectedCar = visibleCars.find((car) => car.id === selectedId);
   const carRequests = visibleRequests.filter((request) => request.carId === selectedId);
-  const currentRequest = carRequests[carRequests.length - 1]; // آخر طلب
+  const currentRequest = carRequests[carRequests.length - 1]; // Latest request
 
-  // رقم المرحلة الحالية (0 إلى 4)
+  // Current stage index (0 to 4)
   let stage = 0;
   if (currentRequest) {
     const index = statusList.indexOf(currentRequest.status);
@@ -99,26 +110,11 @@ export default function TrackingPage() {
 
   const price = currentRequest ? servicePrices[currentRequest.service] ?? 0 : 0;
 
-  // حالة كل مرحلة: done أو active أو wait
+  // Per-stage state: done, active, or wait
   function getStepState(index: number) {
     if (stage === steps.length - 1 || index < stage) return "done";
     if (index === stage) return "active";
     return "wait";
-  }
-
-  // للتجربة: ينقل الطلب للمرحلة اللي بعدها (مثل ما يعمل الفني)
-  function advanceStage() {
-    if (userRole !== "مديرة النظام") return;
-    if (!currentRequest || stage >= statusList.length - 1) return;
-
-    const updated = requests.map((request) =>
-      request.id === currentRequest.id
-        ? { ...request, status: statusList[stage + 1] }
-        : request
-    );
-
-    setRequests(updated);
-    localStorage.setItem("requests", JSON.stringify(updated));
   }
 
   return (
@@ -126,8 +122,11 @@ export default function TrackingPage() {
       <SiteNav active="tracking" />
 
       <main className="tr-page">
+        <p className="step-hint">
+          الخطوة 3: تابع حالة طلبك من الاستلام حتى التسليم.
+        </p>
 
-        {/* 1. العنوان واختيار المركبة */}
+        {/* 1. Heading and car selector */}
         <section className="tr-box tr-header">
           <div>
             <p className="tag">● نظام المراقبة الحية | LIVE TELEMETRY</p>
@@ -152,7 +151,7 @@ export default function TrackingPage() {
           </div>
         </section>
 
-        {/* إذا ما في سيارة أو ما في طلب */}
+        {/* Empty state when there is no car or request */}
         {!currentRequest && (
           <section className="tr-box tr-empty">
             <h2>{selectedCar ? "ما في طلبات صيانة لهالسيارة" : "ما عندك سيارات مسجلة"}</h2>
@@ -161,24 +160,18 @@ export default function TrackingPage() {
                 ? "ارسل طلب صيانة من لوحة التحكم وبيظهر مساره هون."
                 : "أضف سيارتك من لوحة التحكم أولاً."}
             </p>
-            <a href="/dashboard">الذهاب للوحة التحكم ←</a>
+            <Link href="/dashboard">الذهاب للوحة التحكم ←</Link>
           </section>
         )}
 
         {currentRequest && selectedCar && (
           <>
-            {/* 2. مسار الصيانة */}
+            {/* 2. Maintenance timeline */}
             <section className="tr-box">
               <div className="tr-row">
                 <h2>مسار مركز خدمات السيارات الهندسي</h2>
 
                 <div className="tr-head-actions">
-                  {/* تحديث المرحلة متاح للمديرة فقط */}
-                  {userRole === "مديرة النظام" && stage < statusList.length - 1 && (
-                    <button className="tr-demo" onClick={advanceStage}>
-                      ▶ نقل الطلب للمرحلة التالية
-                    </button>
-                  )}
                   <small className="tr-pill">
                     رقم أمر العمل: #NX-{String(currentRequest.id).slice(-4)}
                   </small>
@@ -215,7 +208,7 @@ export default function TrackingPage() {
               </div>
             </section>
 
-            {/* 3. بيانات الأمر + الملخص المالي */}
+            {/* 3. Order details and financial summary */}
             <div className="tr-grid">
 
               <section className="tr-box tr-main">
@@ -243,7 +236,7 @@ export default function TrackingPage() {
                 </div>
 
                 <p className="tr-note">
-                  آخر تحديث للصفحة: {updatedAt}. اضغط "تحديث الحالة" لرؤية آخر حالة.
+                  آخر تحديث للصفحة: {updatedAt}. اضغط &quot;تحديث الحالة&quot; لرؤية آخر حالة.
                 </p>
               </section>
 
@@ -272,7 +265,7 @@ export default function TrackingPage() {
 
             </div>
 
-            {/* 4. التوثيق المرئي */}
+            {/* 4. Visual documentation */}
             <section className="tr-box">
               <div className="tr-row">
                 <h2>التوثيق المرئي للفحص - مركز خدمات السيارات</h2>
@@ -281,14 +274,17 @@ export default function TrackingPage() {
 
               <div className="tr-photos">
                 <div className="tr-photo">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/images/customer-car.jpg" alt="" />
                   <p>فحص سماكة الديسك الأمامي</p>
                 </div>
                 <div className="tr-photo">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/images/customer-car.jpg" alt="" />
                   <p>سحب وتنظيف زيت الهيدروليك</p>
                 </div>
                 <div className="tr-photo">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/images/customer-car.jpg" alt="" />
                   <p>معايرة حساسات ABS الإلكترونية</p>
                 </div>
@@ -299,14 +295,7 @@ export default function TrackingPage() {
 
       </main>
 
-      <footer id="contact">
-        <h2>TorqueFlow 🚘</h2>
-        <p>جميع الحقوق محفوظة © 2026 تورك فلو - المركز المتكامل لصيانة وخدمة المركبات.</p>
-        <div className="footer-links">
-          <a href="/">الرئيسية</a>
-          <a href="/login">بوابة العملاء</a>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

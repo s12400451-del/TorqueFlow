@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import "./dashboard.css";
-import type { Car, MaintenanceRequest } from "../types";
+import type { Car, MaintenanceRequest } from "@/types";
+import { useStoredValue } from "@/hooks/useStoredValue";
 import SiteNav from "../components/SiteNav";
-import AdminBar from "../components/AdminBar";
+import SiteFooter from "../components/SiteFooter";
 
-// أنواع الخدمات المتاحة
+// Available service types
 const services = [
   "باقة الزيوت الفائقة",
   "نظام الفرامل والسلامة",
@@ -14,71 +16,70 @@ const services = [
   "صيانة التكييف المركزي",
 ];
 
-// السيارة اللي بتظهر أول مرة
-const firstCar: Car = {
-  id: 1,
-  plate: "12-345",
-  brand: "Toyota",
-  model: "Corolla",
-  year: 2018,
-  mileage: 86400,
-  owner: "أحمد منصور",
-};
-
 export default function DashboardPage() {
-  // ===== البيانات الأساسية =====
+  const router = useRouter();
+  // ===== Core data =====
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [userName, setUserName] = useState("");
-  const [userRole, setUserRole] = useState("");
+  const storedName = useStoredValue("tf-name");
+  const storedRole = useStoredValue("tf-role");
+  const userName = storedName ?? "";
+  const userRole = storedRole ?? "";
 
-  // ===== حقول فورم إضافة سيارة =====
+  function isOwnedByCurrentUser(car: Car) {
+    return (car.owner || "أحمد منصور") === userName;
+  }
+
+  // ===== Add car form fields =====
   const [plate, setPlate] = useState("");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
   const [year, setYear] = useState("");
   const [carError, setCarError] = useState("");
 
-  // ===== فورم طلب الصيانة =====
+  // ===== Maintenance request form =====
   const [bookingCarId, setBookingCarId] = useState<number | null>(null);
   const [service, setService] = useState("");
   const [date, setDate] = useState("");
   const [description, setDescription] = useState("");
   const [bookingError, setBookingError] = useState("");
 
-  // ===== أشياء ثانية =====
+  // ===== UI state =====
   const [historyCarId, setHistoryCarId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
 
-  // أول ما تفتح الصفحة: نقرأ البيانات المحفوظة بالمتصفح
+  // Load saved browser data on initial page load
   useEffect(() => {
-    const name = localStorage.getItem("tf-name");
     const role = localStorage.getItem("tf-role");
-    if (role !== "عميل" && role !== "مديرة النظام") {
-      window.location.href = "/login";
+    if (role === "مديرة النظام") {
+      router.replace("/operations");
       return;
     }
-    setUserName(name || "");
-    setUserRole(role);
+    if (role !== "عميل") {
+      router.replace("/login");
+      return;
+    }
 
     const savedCars = localStorage.getItem("cars");
     const savedRequests = localStorage.getItem("requests");
 
-    if (savedCars) {
-      setCars(JSON.parse(savedCars));
-    } else {
-      setCars([firstCar]);
-    }
+    const frame = requestAnimationFrame(() => {
+      if (savedCars) {
+        setCars(JSON.parse(savedCars));
+      }
 
-    if (savedRequests) {
-      setRequests(JSON.parse(savedRequests));
-    }
+      if (savedRequests) {
+        setRequests(JSON.parse(savedRequests));
+      }
 
-    setLoaded(true);
-  }, []);
+      setLoaded(true);
+    });
 
-  // العميل يشوف سياراته وطلباته فقط، والمديرة تشوف الكل
+    return () => cancelAnimationFrame(frame);
+  }, [router]);
+
+  // Customers see only their own cars and requests; managers see everything
   let visibleCars = cars;
   let visibleRequests = requests;
   if (userRole === "عميل") {
@@ -90,21 +91,21 @@ export default function DashboardPage() {
     visibleRequests = [];
   }
 
-  // كل ما تتغير السيارات: نحفظها
+  // Persist cars whenever they change
   useEffect(() => {
     if (loaded) {
       localStorage.setItem("cars", JSON.stringify(cars));
     }
   }, [cars, loaded]);
 
-  // كل ما تتغير الطلبات: نحفظها
+  // Persist requests whenever they change
   useEffect(() => {
     if (loaded) {
       localStorage.setItem("requests", JSON.stringify(requests));
     }
   }, [requests, loaded]);
 
-  // ===== إضافة سيارة =====
+  // ===== Add car =====
   function addCar() {
     const yearNumber = Number(year);
 
@@ -133,7 +134,7 @@ export default function DashboardPage() {
 
     setCars([...cars, newCar]);
 
-    // نفضي الحقول
+    // Clear the fields
     setPlate("");
     setBrand("");
     setModel("");
@@ -142,8 +143,11 @@ export default function DashboardPage() {
     setMessage("تمت إضافة السيارة بنجاح");
   }
 
-  // ===== حذف سيارة =====
+  // ===== Delete car =====
   function deleteCar(id: number) {
+    const car = cars.find((item) => item.id === id);
+    if (!car || !isOwnedByCurrentUser(car)) return;
+
     if (!confirm("متأكد بدك تحذف هالسيارة؟")) {
       return;
     }
@@ -156,8 +160,10 @@ export default function DashboardPage() {
     setMessage("تم حذف السيارة");
   }
 
-  // ===== فتح وإغلاق فورم الصيانة =====
+  // ===== Open and close the maintenance form =====
   function openBooking(id: number) {
+    const car = visibleCars.find((item) => item.id === id);
+    if (!car || !isOwnedByCurrentUser(car)) return;
     setBookingCarId(id);
     setBookingError("");
     setMessage("");
@@ -171,33 +177,41 @@ export default function DashboardPage() {
     setBookingError("");
   }
 
-  // لما يضغط على كرت من الخدمات السريعة
+  // Triggered by clicking a quick-service card
   function chooseService(name: string) {
-    if (visibleCars.length === 0) {
+    const ownCars = visibleCars.filter(isOwnedByCurrentUser);
+    if (ownCars.length === 0) {
       setMessage("أضف سيارة أولاً قبل طلب الصيانة");
       return;
     }
-    setBookingCarId(bookingCarId ?? visibleCars[0].id);
+    const selectedId =
+      bookingCarId !== null && ownCars.some((car) => car.id === bookingCarId)
+        ? bookingCarId
+        : ownCars[0].id;
+    setBookingCarId(selectedId);
     setService(name);
     setBookingError("");
     setMessage("");
   }
 
-  // ===== إرسال طلب الصيانة =====
+  // ===== Submit maintenance request =====
   function sendRequest() {
     if (bookingCarId === null) return;
+    const targetCar = visibleCars.find((car) => car.id === bookingCarId);
+    if (!targetCar || !isOwnedByCurrentUser(targetCar)) return;
 
-    if (!service || !date) {
-      setBookingError("اختر نوع الخدمة والتاريخ");
+    if (!service || !date || description.trim() === "") {
+      setBookingError("اختر نوع الخدمة والتاريخ واكتب وصف العطل");
       return;
     }
 
+    const nextId = requests.reduce((max, request) => Math.max(max, request.id), 0) + 1;
     const newRequest: MaintenanceRequest = {
-      id: Date.now(),
+      id: nextId,
       carId: bookingCarId,
       service: service,
       date: date,
-      description: description,
+      description: description.trim(),
       status: "قيد المراجعة",
       owner: userName,
       paid: false,
@@ -208,8 +222,10 @@ export default function DashboardPage() {
     setMessage("تم إرسال الطلب، سيتم تأكيد الموعد خلال 60 دقيقة");
   }
 
-  // السيارة اللي عم نحجزلها (إذا في وحدة)
-  const bookingCar = visibleCars.find((car) => car.id === bookingCarId);
+  // Car currently being booked, if any
+  const bookingCar = visibleCars.find(
+    (car) => car.id === bookingCarId && isOwnedByCurrentUser(car)
+  );
   let activeRequests = 0;
   for (const request of visibleRequests) {
     if (request.status !== "تم التسليم") {
@@ -220,11 +236,10 @@ export default function DashboardPage() {
   return (
     <>
       <SiteNav active="dashboard" />
-      {userRole === "مديرة النظام" && <AdminBar active="dashboard" />}
 
       <main className="db-page">
 
-        {/* 1. الترحيب والإحصائيات */}
+        {/* 1. Welcome and statistics */}
         <section className="db-top">
           <div>
             <p className="tag">🚘 لوحة تحكم المركبات الشخصية</p>
@@ -254,13 +269,14 @@ export default function DashboardPage() {
 
         <div className="db-grid">
 
-          {/* العمود اليمين: إضافة سيارة */}
+          {/* Right column: add car */}
           <div className="db-side">
             <section className="db-box db-form">
               <div className="db-row">
                 <h2 className="db-title">إضافة سيارة جديدة</h2>
                 <small className="db-pill">خطوة واحدة</small>
               </div>
+              <p className="step-hint">الخطوة 1: أضف بيانات سيارتك أولاً.</p>
               <p className="db-gray">أدخل بيانات مركبتك لربطها بملفك الهندسي المعتمد وتسهيل فتح بطاقات الإصلاح الفوري.</p>
 
               <label>رقم اللوحة</label>
@@ -313,7 +329,7 @@ export default function DashboardPage() {
             </section>
           </div>
 
-          {/* العمود اليسار */}
+          {/* Left column */}
           <div className="db-main">
             <div className="db-row" style={{ marginBottom: "16px" }}>
               <h2 className="db-title">سياراتي المسجلة</h2>
@@ -322,7 +338,7 @@ export default function DashboardPage() {
 
             {message && <p className="db-success">{message}</p>}
 
-            {/* إذا ما في سيارات */}
+            {/* Empty state when there are no cars */}
             {visibleCars.length === 0 && (
               <section className="db-box db-empty">
                 <h3>ما عندك سيارات مسجلة</h3>
@@ -330,10 +346,11 @@ export default function DashboardPage() {
               </section>
             )}
 
-            {/* كرت لكل سيارة */}
+            {/* One card per car */}
             {visibleCars.map((car) => {
-              // طلبات هالسيارة بس
+              // Requests for this car only
               const carRequests = visibleRequests.filter((request) => request.carId === car.id);
+              const isOwner = isOwnedByCurrentUser(car);
 
               return (
                 <section className="db-box" key={car.id}>
@@ -351,6 +368,7 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="db-photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/images/customer-car.jpg" alt={car.model} />
                     <p>
                       سجل المسافات: {car.mileage > 0 ? car.mileage.toLocaleString() + " كم" : "غير مسجل"}
@@ -358,21 +376,25 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="db-actions">
-                    <button className="db-btn orange" onClick={() => openBooking(car.id)}>
-                      🛠 اطلب صيانة
-                    </button>
+                    {isOwner && (
+                      <button className="db-btn orange" onClick={() => openBooking(car.id)}>
+                        🛠 اطلب صيانة
+                      </button>
+                    )}
                     <button
                       className="db-btn"
                       onClick={() => setHistoryCarId(historyCarId === car.id ? null : car.id)}
                     >
                       🕘 السجل الفني ({carRequests.length})
                     </button>
-                    <button className="db-btn red" onClick={() => deleteCar(car.id)}>
-                      🗑 حذف
-                    </button>
+                    {isOwner && (
+                      <button className="db-btn red" onClick={() => deleteCar(car.id)}>
+                        🗑 حذف
+                      </button>
+                    )}
                   </div>
 
-                  {/* السجل الفني: بيظهر لما نضغط الزر */}
+                  {/* Service history shown after clicking the button */}
                   {historyCarId === car.id && (
                     <div className="db-history">
                       {carRequests.length === 0 && (
@@ -391,7 +413,7 @@ export default function DashboardPage() {
               );
             })}
 
-            {/* طلب صيانة: بيظهر لما نضغط "اطلب صيانة" */}
+            {/* Maintenance request form shown after clicking "request maintenance" */}
             {bookingCar && (
               <section className="db-box db-booking db-form">
                 <div className="db-row">
@@ -404,6 +426,10 @@ export default function DashboardPage() {
                   </div>
                   <b className="db-close" onClick={closeBooking}>✕</b>
                 </div>
+
+                <p className="step-hint">
+                  الخطوة 2: اختر الخدمة والتاريخ واكتب وصف العطل ثم أرسل الطلب.
+                </p>
 
                 <div className="db-two">
                   <div>
@@ -426,7 +452,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <label>وصف المشكلة بالتفصيل</label>
+                <label>وصف العطل بالتفصيل</label>
                 <textarea
                   placeholder="صف الأصوات غير الطبيعية، اهتزاز المقود، أضواء التحذير..."
                   value={description}
@@ -445,7 +471,7 @@ export default function DashboardPage() {
               </section>
             )}
 
-            {/* إرشادات */}
+            {/* Guidelines */}
             <section className="db-blue db-row">
               <div>
                 <h3>إرشادات إدارة المركبات</h3>
@@ -458,8 +484,11 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* الخدمات السريعة: الضغط على كرت بيفتح فورم الصيانة */}
+        {/* Quick services: clicking a card opens the maintenance form */}
         <section className="db-box">
+          <p className="step-hint">
+            الخطوة 2: اختر خدمة سريعة لتحديد العطل وطلب الصيانة.
+          </p>
           <div className="db-row">
             <h2>خدمات الصيانة السريعة المتاحة لمركباتك</h2>
             <p className="tag">⚡ خدمة فورية في نفس اليوم</p>
@@ -491,14 +520,7 @@ export default function DashboardPage() {
 
       </main>
 
-      <footer id="contact">
-        <h2>TorqueFlow 🚘</h2>
-        <p>جميع الحقوق محفوظة © 2026 تورك فلو - المركز المتكامل لصيانة وخدمة المركبات.</p>
-        <div className="footer-links">
-          <a href="/">الرئيسية</a>
-          <a href="/login">بوابة العملاء</a>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

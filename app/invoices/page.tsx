@@ -1,15 +1,20 @@
 "use client";
 
 import { Fragment, useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import "./invoices.css";
-import type { Car, MaintenanceRequest } from "../types";
+import type { Car, MaintenanceRequest } from "@/types";
+import { useStoredValue } from "@/hooks/useStoredValue";
 import { servicePrices, statusList } from "../services";
 import SiteNav from "../components/SiteNav";
+import SiteFooter from "../components/SiteFooter";
 
-// شكل بيانات الفاتورة
+// Invoice record shape
 type Invoice = {
   id: number;
   number: string;
+  customer: string;
   carName: string;
   plate: string;
   service: string;
@@ -19,7 +24,7 @@ type Invoice = {
   paid: boolean;
 };
 
-// تحويل 2026-12-12 إلى 12/12/2026
+// Convert 2026-12-12 to 12/12/2026
 function formatDate(date: string) {
   const parts = date.split("-");
   if (parts.length !== 3) return date;
@@ -27,35 +32,39 @@ function formatDate(date: string) {
 }
 
 export default function InvoicesPage() {
-  // ===== البيانات =====
+  const router = useRouter();
+  // ===== Data =====
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
-  const [previewId, setPreviewId] = useState<number | null>(null); // الفاتورة المعروضة بالتفصيل
-  const [openId, setOpenId] = useState<number | null>(null); // الفاتورة اللي بنودها مفتوحة
-  const [userName, setUserName] = useState("");
-  const [userRole, setUserRole] = useState("");
+  const [previewId, setPreviewId] = useState<number | null>(null); // Invoice shown in detail
+  const [openId, setOpenId] = useState<number | null>(null); // Invoice with expanded line items
+  const storedName = useStoredValue("tf-name");
+  const storedRole = useStoredValue("tf-role");
+  const userName = storedName ?? "";
+  const userRole = storedRole ?? "";
   const [ready, setReady] = useState(false);
 
-  // قراءة البيانات من المتصفح + التحقق من تسجيل الدخول
+  // Load browser data and verify authentication
   useEffect(() => {
     const role = localStorage.getItem("tf-role") || "";
     if (role !== "عميل" && role !== "مديرة النظام") {
-      window.location.href = "/login";
+      router.replace("/login");
       return;
     }
-
-    setUserName(localStorage.getItem("tf-name") || "");
-    setUserRole(role);
 
     const savedCars = localStorage.getItem("cars");
     const savedRequests = localStorage.getItem("requests");
 
-    if (savedCars) setCars(JSON.parse(savedCars));
-    if (savedRequests) setRequests(JSON.parse(savedRequests));
-    setReady(true);
-  }, []);
+    const frame = requestAnimationFrame(() => {
+      if (savedCars) setCars(JSON.parse(savedCars));
+      if (savedRequests) setRequests(JSON.parse(savedRequests));
+      setReady(true);
+    });
 
-  // العميل يشوف سياراته وطلباته فقط، والمديرة تشوف الكل
+    return () => cancelAnimationFrame(frame);
+  }, [router]);
+
+  // Customers see only their own cars and requests; managers see everything
   let visibleCars = cars;
   let visibleRequests = requests;
   if (userRole === "عميل") {
@@ -69,8 +78,8 @@ export default function InvoicesPage() {
     visibleRequests = [];
   }
 
-  // ===== نحول الطلبات المسلّمة إلى فواتير =====
-  const deliveredStatus = statusList[statusList.length - 1]; // "تم التسليم"
+  // ===== Turn delivered requests into invoices =====
+  const deliveredStatus = statusList[statusList.length - 1]; // Delivered status label
 
   const invoices: Invoice[] = visibleRequests
     .filter((request) => request.status === deliveredStatus)
@@ -79,7 +88,8 @@ export default function InvoicesPage() {
 
       return {
         id: request.id,
-        number: "#NX-" + String(request.id).slice(-4),
+        number: "#NX-" + String(request.id).padStart(4, "0"),
+        customer: request.owner || "أحمد منصور",
         carName: car ? car.brand + " " + car.model + " (" + car.year + ")" : "مركبة محذوفة",
         plate: car ? car.plate : "-",
         service: request.service,
@@ -90,7 +100,7 @@ export default function InvoicesPage() {
       };
     });
 
-  // ===== الإحصائيات =====
+  // ===== Statistics =====
   const totalSpent = invoices.reduce((sum, invoice) => sum + invoice.total, 0);
   const paidInvoices = invoices.filter((invoice) => invoice.paid);
   const paidCount = paidInvoices.length;
@@ -99,14 +109,14 @@ export default function InvoicesPage() {
     invoices.length > 0 ? Math.round((paidCount / invoices.length) * 100) : 0;
 
   const previewInvoice = invoices.find((invoice) => invoice.id === previewId);
-  const selected = previewInvoice || invoices[0]; // لزر "الفاتورة المحددة"
+  const selected = previewInvoice || invoices[0]; // Target for the "selected invoice" button
 
-  // فتح وإغلاق بنود الفاتورة
+  // Toggle invoice line items
   function toggleItems(id: number) {
     setOpenId(openId === id ? null : id);
   }
 
-  // تأكيد السداد أو إلغاؤه (للمديرة فقط)
+  // Confirm or cancel payment (manager only)
   function togglePaid(id: number) {
     if (userRole !== "مديرة النظام") return;
 
@@ -117,7 +127,7 @@ export default function InvoicesPage() {
     localStorage.setItem("requests", JSON.stringify(updated));
   }
 
-  // الطباعة
+  // Print
   function printPage() {
     window.print();
   }
@@ -127,8 +137,13 @@ export default function InvoicesPage() {
       <SiteNav active="invoices" />
 
       <main className="iv-page">
+        <p className="step-hint">
+          {userRole === "مديرة النظام"
+            ? "الخطوة 3: راجع الفواتير وأكد استلام المبالغ."
+            : "الخطوة 4: تظهر فاتورتك هنا بعد تسليم المركبة، مع حالة الدفع."}
+        </p>
 
-        {/* 1. العنوان */}
+        {/* 1. Heading */}
         <section className="iv-box iv-row iv-header">
           <div>
             <p className="tag">📄 بوابة الحسابات المعتمدة</p>
@@ -137,7 +152,7 @@ export default function InvoicesPage() {
           </div>
 
           <div className="iv-buttons">
-            <button className="iv-btn" onClick={printPage}>🖨 طباعة السجل العام</button>
+            <button className="iv-btn" onClick={printPage}>🖨 طباعة السجل</button>
             {selected && (
               <button className="iv-btn orange" onClick={() => setPreviewId(selected.id)}>
                 ✓ الفاتورة المحددة ({selected.number})
@@ -146,15 +161,19 @@ export default function InvoicesPage() {
           </div>
         </section>
 
-        {/* 2. الإحصائيات */}
+        {/* 2. Statistics */}
         <section className="iv-stats">
           <div className="iv-stat">
             <div className="iv-row">
-              <small>إجمالي المصروفات الصافية</small>
+              <small>
+                {userRole === "مديرة النظام"
+                  ? "إجمالي الإيرادات المسجلة"
+                  : "إجمالي المصروفات الصافية"}
+              </small>
               <div className="iv-icon">👛</div>
             </div>
             <p>₪{totalSpent}</p>
-            <small className="iv-ok">✓ شامل ضريبة القيمة المضافة والفحص الدوري</small>
+            <small className="iv-ok">✓ مجموع قيمة الفواتير الصادرة</small>
           </div>
 
           <div className="iv-stat">
@@ -176,7 +195,7 @@ export default function InvoicesPage() {
           </div>
         </section>
 
-        {/* 3. الجدول */}
+        {/* 3. Table */}
         <section className="iv-blue">
           <div className="iv-row">
             <h2>🧾 أوامر الصيانة والسجلات المالية</h2>
@@ -187,9 +206,19 @@ export default function InvoicesPage() {
             <div className="iv-empty-row">
               <h3>ما في فواتير لسا</h3>
               <p className="iv-gray">
-                بتظهر الفاتورة لما يوصل طلب الصيانة لمرحلة "تم التسليم" من صفحة تتبع الصيانة.
+                بتظهر الفاتورة لما يوصل طلب الصيانة لمرحلة &quot;تم التسليم&quot;.
               </p>
-              <a href="/tracking">الذهاب لتتبع الصيانة ←</a>
+              <Link
+                href={
+                  userRole === "مديرة النظام"
+                    ? "/dashboard/board"
+                    : "/tracking"
+                }
+              >
+                {userRole === "مديرة النظام"
+                  ? "الذهاب لتدفق الصيانة ←"
+                  : "الذهاب لتتبع الصيانة ←"}
+              </Link>
             </div>
           )}
 
@@ -199,6 +228,7 @@ export default function InvoicesPage() {
                 <thead>
                   <tr>
                     <th>رقم الطلب</th>
+                    {userRole === "مديرة النظام" && <th>العميل</th>}
                     <th>السيارة والخدمة المنفذة</th>
                     <th>تاريخ الإغلاق</th>
                     <th>حالة التسوية</th>
@@ -211,7 +241,12 @@ export default function InvoicesPage() {
                   {invoices.map((invoice) => (
                     <Fragment key={invoice.id}>
                       <tr>
-                        <td className="iv-num">{invoice.number}</td>
+                        <td className="iv-num">
+                          <bdi dir="ltr">{invoice.number}</bdi>
+                        </td>
+                        {userRole === "مديرة النظام" && (
+                          <td>{invoice.customer}</td>
+                        )}
                         <td>
                           <b>{invoice.carName}</b>
                           <p className="iv-gray">{invoice.service}</p>
@@ -242,10 +277,13 @@ export default function InvoicesPage() {
                         </td>
                       </tr>
 
-                      {/* البنود: بتظهر لما نضغط "عرض البنود" */}
+                      {/* Line items shown after clicking "view items" */}
                       {openId === invoice.id && (
                         <tr>
-                          <td colSpan={6} className="iv-items">
+                          <td
+                            colSpan={userRole === "مديرة النظام" ? 7 : 6}
+                            className="iv-items"
+                          >
                             <div className="iv-item-line">
                               <p>{invoice.service}</p>
                               <b>₪{invoice.total}</b>
@@ -265,15 +303,28 @@ export default function InvoicesPage() {
           )}
         </section>
 
-        {/* تفاصيل الفاتورة: بتظهر لما نضغط "معاينة" */}
+        {/* Invoice details shown after clicking "preview" */}
         {previewInvoice && (
           <section className="iv-box iv-details">
             <div className="iv-row">
               <h2>فاتورة {previewInvoice.number}</h2>
-              <b className="iv-close" onClick={() => setPreviewId(null)}>✕</b>
+              <button
+                type="button"
+                className="iv-close"
+                aria-label="إغلاق المعاينة"
+                onClick={() => setPreviewId(null)}
+              >
+                ✕
+              </button>
             </div>
 
             <div className="iv-detail-grid">
+              {userRole === "مديرة النظام" && (
+                <div>
+                  <small className="iv-gray">العميل</small>
+                  <p><b>{previewInvoice.customer}</b></p>
+                </div>
+              )}
               <div>
                 <small className="iv-gray">المركبة</small>
                 <p><b>{previewInvoice.carName}</b></p>
@@ -326,14 +377,7 @@ export default function InvoicesPage() {
 
       </main>
 
-      <footer id="contact">
-        <h2>TorqueFlow 🚘</h2>
-        <p>جميع الحقوق محفوظة © 2026 تورك فلو - المركز المتكامل لصيانة وخدمة المركبات.</p>
-        <div className="footer-links">
-          <a href="/">الرئيسية</a>
-          <a href="/login">بوابة العملاء</a>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

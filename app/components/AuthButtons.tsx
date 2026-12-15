@@ -1,40 +1,35 @@
 "use client";
 
-/* eslint-disable @next/next/no-html-link-for-pages -- plain links are used across the project */
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { notifyStorageChange, useStoredValue } from "@/hooks/useStoredValue";
 
 function AuthButtons() {
-  const [userName, setUserName] = useState("");
-
-  useEffect(() => {
-    const name = window.localStorage.getItem("tf-name");
-    if (name !== null) {
-      setUserName(name);
-    }
-  }, []);
+  const storedName = useStoredValue("tf-name");
+  const userName = storedName ?? "";
 
   function logout() {
     window.localStorage.removeItem("tf-name");
     window.localStorage.removeItem("tf-role");
+    notifyStorageChange();
   }
 
   if (userName !== "") {
     return (
       <div className="btns">
         <span className="nav-user">👤 {userName}</span>
-        <a href="/login" className="red" onClick={logout}>
+        <Link href="/login" className="red" onClick={logout}>
           خروج
-        </a>
+        </Link>
       </div>
     );
   }
 
   return (
     <div className="btns">
-      <a href="/login">دخول</a>
-      <a href="/register" className="red">
-        تسجيل الدخول
-      </a>
+      <Link href="/login">دخول</Link>
+      <Link href="/register" className="red">
+        إنشاء حساب
+      </Link>
     </div>
   );
 }

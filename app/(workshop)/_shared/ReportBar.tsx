@@ -1,34 +1,36 @@
 import React from "react";
 
+interface ReportBarProps {
+  label: string;
+  value: string | number;
+  percent: number;
+  color: string;
+  note?: string;
+}
+
 export default function ReportBar({
   label,
   value,
   percent,
   color,
   note,
-}: {
-  label: string;
-  value: string | number;
-  percent: number;
-  color: string;
-  note?: string;
-}) {
+}: ReportBarProps) {
   return (
-    <div className="mb-5">
-      <div className="flex justify-between items-center gap-3 mb-2">
+    <div className="ws-bar-row">
+      <div className="ws-bar-head">
         <div>
-          <p className="font-semibold">{label}</p>
-          {note && <p className="text-xs text-muted">{note}</p>}
+          <p className="ws-bar-label">{label}</p>
+          {note && <p className="ws-bar-note">{note}</p>}
         </div>
-        <strong className="whitespace-nowrap">{value}</strong>
+        <strong className="ws-bar-value">{value}</strong>
       </div>
-      <div className="h-2.5 bg-soft rounded-full overflow-hidden">
+      <div className="ws-bar-track">
         <div
-          className={`h-full rounded-full ${color}`}
+          className={`ws-bar-fill ${color}`}
           style={{ width: percent + "%" }}
         />
       </div>
-      <p className="text-xs text-muted mt-1" dir="ltr">
+      <p className="ws-bar-percent" dir="ltr">
         {percent.toFixed(1)}%
       </p>
     </div>

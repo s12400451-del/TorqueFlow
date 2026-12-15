@@ -1,296 +1,176 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
-import type { MaintenanceRequest } from "../types";
+import type { Car, MaintenanceRequest } from "@/types";
+import { statusList } from "../services";
 
 type Customer = {
   id: string;
   name: string;
-  phone: string;
-  email: string;
   car: string;
   cars: number;
   orders: number;
+  activeOrders: number;
   lastVisit: string;
-  badge: string;
 };
 
-const customers: Customer[] = [
-  {
-    id: "4421",
-    name: "أحمد منصور",
-    phone: "0599000001",
-    email: "customer@demo.com",
-    car: "Toyota Corolla 2022",
-    cars: 3,
-    orders: 3,
-    lastVisit: "14 أكتوبر 2024",
-    badge: "عضو موثوق",
-  },
-  {
-    id: "4422",
-    name: "سامح الخالدي",
-    phone: "0599112233",
-    email: "sameh@mail.com",
-    car: "Toyota Tacoma 2019",
-    cars: 2,
-    orders: 5,
-    lastVisit: "02 أكتوبر 2024",
-    badge: "ملف عميل مميز",
-  },
-  {
-    id: "4423",
-    name: "محمود الشيخ",
-    phone: "0598765432",
-    email: "m.alshikh@tech.ps",
-    car: "Mercedes E200",
-    cars: 1,
-    orders: 1,
-    lastVisit: "21 سبتمبر 2024",
-    badge: "ملف عميل مميز",
-  },
-  {
-    id: "4424",
-    name: "ياسر الموسوي",
-    phone: "0597334455",
-    email: "yasser@icorp.com",
-    car: "Ford F-150 Raptor",
-    cars: 2,
-    orders: 4,
-    lastVisit: "18 سبتمبر 2024",
-    badge: "عضو موثوق",
-  },
-  {
-    id: "4425",
-    name: "رامي ناصر",
-    phone: "0595123987",
-    email: "rami.nasser@outlook.com",
-    car: "BMW 530i",
-    cars: 1,
-    orders: 2,
-    lastVisit: "09 سبتمبر 2024",
-    badge: "ملف عميل مميز",
-  },
-];
+function formatDate(date: string) {
+  const parts = date.split("-");
+  if (parts.length !== 3) return date;
+  return parts[2] + "/" + parts[1] + "/" + parts[0];
+}
+
+function ownerName(item: { owner?: string }) {
+  return item.owner || "أحمد منصور";
+}
 
 function CustomersPage() {
+  const router = useRouter();
+  const [cars, setCars] = useState<Car[]>([]);
+  const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState("4421");
-  const [userName, setUserName] = useState("");
-  const [userRole, setUserRole] = useState("");
-  const [list, setList] = useState<Customer[]>(customers);
-  const [activeOrders, setActiveOrders] = useState(0);
-  const [showForm, setShowForm] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newPhone, setNewPhone] = useState("");
-  const [newEmail, setNewEmail] = useState("");
-  const [newCar, setNewCar] = useState("");
+  const [selectedId, setSelectedId] = useState("");
 
-  useEffect(() => {
-    const name = window.localStorage.getItem("tf-name");
-    const role = window.localStorage.getItem("tf-role");
-    if (role !== "عميل" && role !== "مديرة النظام") {
-      window.location.href = "/login";
-      return;
-    }
-
-    setUserName(name || "");
-    setUserRole(role);
-
-    const savedCustomers = window.localStorage.getItem("torqueflow-customers");
-    if (savedCustomers !== null) {
-      setList(JSON.parse(savedCustomers));
-    }
-
+  const loadData = useCallback(() => {
+    const savedCars = window.localStorage.getItem("cars");
     const savedRequests = window.localStorage.getItem("requests");
-    if (savedRequests !== null) {
-      const requests: MaintenanceRequest[] = JSON.parse(savedRequests);
-      setActiveOrders(
-        requests.filter((request) => request.status !== "تم التسليم").length,
-      );
-    }
+    setCars(savedCars ? JSON.parse(savedCars) : []);
+    setRequests(savedRequests ? JSON.parse(savedRequests) : []);
   }, []);
 
-  const isCustomer = userRole === "عميل";
-  const isManager = userRole === "مديرة النظام";
-
-  let visibleCustomers: Customer[] = [];
-  if (isCustomer) {
-    visibleCustomers = list.filter((customer) => customer.name === userName);
-  } else if (isManager) {
-    visibleCustomers = list;
-  }
-
-  let totalCars = 0;
-  for (const customer of visibleCustomers) {
-    totalCars = totalCars + customer.cars;
-  }
-
-  function handleAddCustomer(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!isManager) {
+  useEffect(() => {
+    const role = window.localStorage.getItem("tf-role");
+    if (role === "عميل") {
+      router.replace("/dashboard");
       return;
     }
-    if (newName.trim() === "" || newPhone.trim() === "") {
+    if (role !== "مديرة النظام") {
+      router.replace("/login");
       return;
     }
 
-    const newCustomer: Customer = {
-      id: String(4500 + list.length),
-      name: newName.trim(),
-      phone: newPhone.trim(),
-      email: newEmail.trim() || "-",
-      car: newCar.trim() || "-",
-      cars: 1,
-      orders: 0,
-      lastVisit: "اليوم",
-      badge: "ملف عميل مميز",
+    const frame = requestAnimationFrame(loadData);
+    window.addEventListener("storage", loadData);
+    window.addEventListener("tf-storage-change", loadData);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("storage", loadData);
+      window.removeEventListener("tf-storage-change", loadData);
     };
-    const updated = [newCustomer, ...list];
-    setList(updated);
-    window.localStorage.setItem("torqueflow-customers", JSON.stringify(updated));
-    setSelectedId(newCustomer.id);
-    setNewName("");
-    setNewPhone("");
-    setNewEmail("");
-    setNewCar("");
-    setShowForm(false);
-  }
+  }, [loadData, router]);
 
-  const filteredCustomers = visibleCustomers.filter((customer) => {
+  const names = Array.from(
+    new Set([
+      ...cars.map((car) => ownerName(car)),
+      ...requests.map((request) => ownerName(request)),
+    ]),
+  ).filter((name) => name.trim() !== "");
+
+  const customers: Customer[] = names.map((name, index) => {
+    const ownCars = cars.filter((car) => ownerName(car) === name);
+    const ownRequests = requests.filter(
+      (request) => ownerName(request) === name,
+    );
+    const dates = ownRequests
+      .map((request) => request.date)
+      .filter((date) => date !== "")
+      .sort();
+    const lastDate = dates[dates.length - 1];
+    const deliveredStatus = statusList[statusList.length - 1];
+
+    return {
+      id: String(index + 1).padStart(4, "0"),
+      name,
+      car:
+        ownCars.length > 0
+          ? `${ownCars[0].brand} ${ownCars[0].model} (${ownCars[0].year})`
+          : "لا توجد سيارات",
+      cars: ownCars.length,
+      orders: ownRequests.length,
+      activeOrders: ownRequests.filter(
+        (request) => request.status !== deliveredStatus,
+      ).length,
+      lastVisit: lastDate ? formatDate(lastDate) : "—",
+    };
+  });
+
+  const deliveredStatus = statusList[statusList.length - 1];
+  const activeOrdersTotal = requests.filter(
+    (request) => request.status !== deliveredStatus,
+  ).length;
+
+  const filteredCustomers = customers.filter((customer) => {
     const text = query.trim();
-    if (text === "") {
-      return true;
-    }
-
+    if (text === "") return true;
     return (
       customer.name.indexOf(text) !== -1 ||
-      customer.phone.indexOf(text) !== -1 ||
-      customer.email.indexOf(text) !== -1 ||
       customer.car.indexOf(text) !== -1
     );
   });
 
-  let selected: Customer | null = null;
-  for (const customer of visibleCustomers) {
-    if (customer.id === selectedId) {
-      selected = customer;
-    }
-  }
-  if (selected === null && visibleCustomers.length > 0) {
-    selected = visibleCustomers[0];
-  }
+  const selected =
+    filteredCustomers.find((customer) => customer.id === selectedId) ??
+    filteredCustomers[0] ??
+    null;
 
   return (
     <>
       <SiteNav active="customers" />
 
       <main className="page-wrap">
+        <p className="step-hint">
+          متابعة العملاء المسجلين وسياراتهم وطلبات الصيانة الخاصة بهم.
+        </p>
         <section className="page-head panel">
           <div>
             <p className="eyebrow">
               وحدة السجلات التشغيلية - نظام الفحص الإلكتروني
             </p>
-            <h1>
-              {isCustomer
-                ? "ملفي الشخصي وسجل مركباتي"
-                : "دليل عملاء مركز خدمات السيارات وسجلات المركبات"}
-            </h1>
+            <h1>دليل عملاء مركز خدمات السيارات وسجلات المركبات</h1>
             <p className="page-sub">
-              قاعدة البيانات التشغيلية، ومتابعة التاريخ الفني وجدولة الصيانة
-              لخطط العملاء.
+              قاعدة البيانات التشغيلية ومتابعة سيارات العملاء وطلباتهم.
             </p>
           </div>
 
-          {!isCustomer && (
-            <div className="mini-stats">
-              <div className="mini-stat">
-                <small>إجمالي العملاء</small>
-                <strong>{list.length}</strong>
-                <span>عميل</span>
-              </div>
-              <div className="mini-stat">
-                <small>مركبات مسجلة</small>
-                <strong>{totalCars}</strong>
-                <span>مركبة</span>
-              </div>
-              <div className="mini-stat">
-                <small>طلبات جارية</small>
-                <strong className="accent">{activeOrders}</strong>
-                <span>طلب</span>
-              </div>
+          <div className="mini-stats">
+            <div className="mini-stat">
+              <small>إجمالي العملاء</small>
+              <strong>{customers.length}</strong>
+              <span>عميل</span>
             </div>
-          )}
+            <div className="mini-stat">
+              <small>مركبات مسجلة</small>
+              <strong>{cars.length}</strong>
+              <span>مركبة</span>
+            </div>
+            <div className="mini-stat">
+              <small>طلبات جارية</small>
+              <strong className="accent">{activeOrdersTotal}</strong>
+              <span>طلب</span>
+            </div>
+          </div>
         </section>
 
         <div className="search-bar panel">
           <input
             className="search-input"
             type="text"
-            placeholder="ابحث بالاسم أو الهاتف أو رقم الملف أو الإيميل..."
+            placeholder="ابحث بالاسم أو المركبة..."
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-
-          {!isCustomer && (
-            <button
-              type="button"
-              className="btn-red"
-              onClick={() => setShowForm(!showForm)}
-            >
-              + إضافة عميل
-            </button>
-          )}
         </div>
-
-        {showForm && isManager && (
-          <form
-            className="search-bar panel"
-            style={{ flexWrap: "wrap" }}
-            onSubmit={handleAddCustomer}
-          >
-            <input
-              className="search-input"
-              placeholder="اسم العميل"
-              required
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-            />
-            <input
-              className="search-input"
-              placeholder="رقم الهاتف"
-              required
-              value={newPhone}
-              onChange={(event) => setNewPhone(event.target.value)}
-            />
-            <input
-              className="search-input"
-              placeholder="البريد الإلكتروني"
-              value={newEmail}
-              onChange={(event) => setNewEmail(event.target.value)}
-            />
-            <input
-              className="search-input"
-              placeholder="المركبة"
-              value={newCar}
-              onChange={(event) => setNewCar(event.target.value)}
-            />
-            <button type="submit" className="btn-red">
-              حفظ العميل
-            </button>
-          </form>
-        )}
 
         <div className="cust-grid">
           <div className="panel table-panel">
             <div className="table-head">
               <h2>جدول السجلات المعتمدة</h2>
               <span className="muted">
-                {isCustomer
-                  ? "سجلك الشخصي فقط"
-                  : `عرض ${filteredCustomers.length} من أصل ${visibleCustomers.length} سجل`}
+                عرض {filteredCustomers.length} من أصل {customers.length} سجل
               </span>
             </div>
 
@@ -299,10 +179,9 @@ function CustomersPage() {
                 <thead>
                   <tr>
                     <th>اسم العميل</th>
-                    <th>رقم الهاتف</th>
-                    <th>البريد الإلكتروني</th>
                     <th>المركبات المسجلة</th>
                     <th>الطلبات</th>
+                    <th>طلبات جارية</th>
                     <th>إجراءات</th>
                   </tr>
                 </thead>
@@ -312,7 +191,7 @@ function CustomersPage() {
                     <tr
                       key={customer.id}
                       className={
-                        customer.id === selectedId ? "selected-row" : ""
+                        customer.id === selected?.id ? "selected-row" : ""
                       }
                       onClick={() => setSelectedId(customer.id)}
                     >
@@ -327,8 +206,6 @@ function CustomersPage() {
                           </span>
                         </div>
                       </td>
-                      <td>{customer.phone}</td>
-                      <td>{customer.email}</td>
                       <td>
                         <span className="car-name">{customer.car}</span>
                         <span className="car-sub">
@@ -340,6 +217,9 @@ function CustomersPage() {
                         طلبات
                       </td>
                       <td>
+                        <strong>{customer.activeOrders}</strong> طلب
+                      </td>
+                      <td>
                         <div className="action-cell">
                           <button
                             type="button"
@@ -348,12 +228,9 @@ function CustomersPage() {
                           >
                             الملف
                           </button>
-                          <a
-                            href={isCustomer ? "/my-invoices" : "/invoices"}
-                            className="mini-btn"
-                          >
+                          <Link href="/invoices" className="mini-btn">
                             🧾
-                          </a>
+                          </Link>
                         </div>
                       </td>
                     </tr>
@@ -361,8 +238,10 @@ function CustomersPage() {
 
                   {filteredCustomers.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="empty-cell">
-                        لا توجد نتائج مطابقة للبحث
+                      <td colSpan={5} className="empty-cell">
+                        {customers.length === 0
+                          ? "لا يوجد عملاء مسجلون بعد"
+                          : "لا توجد نتائج مطابقة للبحث"}
                       </td>
                     </tr>
                   )}
@@ -370,27 +249,27 @@ function CustomersPage() {
               </table>
             </div>
 
-            {!isCustomer && (
-              <div className="table-foot">
-                <span className="muted">
-                  إجمالي السجلات المعروضة: {filteredCustomers.length}
-                </span>
-              </div>
-            )}
+            <div className="table-foot">
+              <span className="muted">
+                إجمالي السجلات المعروضة: {filteredCustomers.length}
+              </span>
+            </div>
           </div>
 
           {selected !== null && (
             <aside className="panel profile-card">
               <div className="profile-top">
                 <div className="profile-head">
-                  <span className="profile-badge">🛡️ {selected.badge}</span>
+                  <span className="profile-badge">🛡️ عميل مسجل</span>
                   <span className="profile-id">م {selected.id}</span>
                 </div>
 
                 <div className="profile-name-row">
                   <div>
                     <h2>{selected.name}</h2>
-                    <p className="profile-phone">📞 {selected.phone}</p>
+                    <p className="profile-phone">
+                      🚘 {selected.cars} سيارة مسجلة
+                    </p>
                   </div>
                   <span className="profile-avatar">
                     {selected.name[0]}
@@ -406,38 +285,22 @@ function CustomersPage() {
 
               <div className="profile-stats">
                 <div>
-                  <span>آخر زيارة مسجلة</span>
+                  <span>آخر طلب مسجل</span>
                   <strong>{selected.lastVisit}</strong>
                 </div>
                 <div>
-                  <span>إجمالي الزيارات</span>
-                  <strong>{selected.orders} أوامر شغل</strong>
-                </div>
-              </div>
-
-              <div className="profile-progress">
-                <div className="progress-head">
-                  <span>معدل رضا العميل وتفاعله مع الفريق</span>
-                  <strong>96%</strong>
-                </div>
-                <div className="progress">
-                  <span style={{ width: "96%" }}></span>
+                  <span>إجمالي الطلبات</span>
+                  <strong>{selected.orders} طلب</strong>
                 </div>
               </div>
 
               <div className="profile-actions">
-                <a
-                  href={isCustomer ? "/my-invoices" : "/invoices"}
-                  className="btn-outline"
-                >
+                <Link href="/invoices" className="btn-outline">
                   🧾 سجل الفواتير
-                </a>
-                <a
-                  href={isCustomer ? "/my-invoices" : "/dashboard"}
-                  className="btn-red"
-                >
-                  {isCustomer ? "🧾 فواتيري" : "فتح أمر صيانة / الملف"}
-                </a>
+                </Link>
+                <Link href="/dashboard/board" className="btn-red">
+                  🛠 تدفق الصيانة
+                </Link>
               </div>
             </aside>
           )}
@@ -445,13 +308,19 @@ function CustomersPage() {
           {selected === null && (
             <aside className="panel side-card">
               <div className="side-head">
-                <h2>ملفي الشخصي</h2>
+                <h2>سجل العملاء</h2>
               </div>
               <div className="empty-box">
                 <div className="empty-icon">📋</div>
-                <h3>لا يوجد ملف عميل مسجل لهذا الحساب بعد</h3>
+                <h3>
+                  {customers.length === 0
+                    ? "لا يوجد عملاء مسجلون بعد"
+                    : "لا توجد نتائج مطابقة"}
+                </h3>
                 <p className="muted">
-                  سيتم إنشاء ملفك تلقائياً عند أول زيارة لمركز الصيانة.
+                  {customers.length === 0
+                    ? "سيظهر هنا كل عميل يضيف سيارة أو يرسل طلب صيانة."
+                    : "جرّب تعديل كلمة البحث بالاسم أو المركبة."}
                 </p>
               </div>
             </aside>

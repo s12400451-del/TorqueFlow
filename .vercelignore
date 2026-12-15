@@ -1,0 +1,5 @@
+TorqueFlow-React/
+AGENTS.md
+.qoderignore
+*.tsbuildinfo
+next-env.d.ts

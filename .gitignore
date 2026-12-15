@@ -23,6 +23,10 @@
 # misc
 .DS_Store
 *.pem
+.qoderignore
+
+# local reference copy
+/TorqueFlow-React/
 
 # debug
 npm-debug.log*

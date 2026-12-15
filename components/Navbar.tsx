@@ -1,22 +1,80 @@
-import AuthButtons from "../app/components/AuthButtons";
+"use client";
 
-interface NavbarProps {
-  activePage: "home" | "about";
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import AuthButtons from "@/app/components/AuthButtons";
+
+interface NavItem {
+  label: string;
+  href: string;
+  isActive: (pathname: string) => boolean;
 }
 
-export default function Navbar({ activePage }: NavbarProps) {
+function Navbar() {
+  const pathname = usePathname();
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const isMenuOpen = openPath === pathname;
+
+  const servicesHref = pathname === "/" ? "#services" : "/#services";
+  const contactHref = pathname === "/" ? "#contact" : "/#contact";
+
+  const items: NavItem[] = [
+    { label: "الرئيسية", href: "/", isActive: (path) => path === "/" },
+    { label: "خدماتنا", href: servicesHref, isActive: () => false },
+    { label: "من نحن", href: "/about", isActive: (path) => path === "/about" },
+    { label: "تواصل معنا", href: contactHref, isActive: () => false },
+  ];
+
+  function closeMenu() {
+    setOpenPath(null);
+  }
+
   return (
-    <nav className="nav">
-      <h1 className="logo">TorqueFlow 🚘</h1>
+    <header className="site-header">
+      <nav className="nav" aria-label="القائمة الرئيسية">
+        <div className="nav-brand">
+          <h1 className="logo">
+            <Link href="/" onClick={closeMenu}>
+              TorqueFlow 🚘
+            </Link>
+          </h1>
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-expanded={isMenuOpen}
+            aria-controls="primary-menu"
+            aria-label={isMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
+            onClick={() => setOpenPath(isMenuOpen ? null : pathname)}
+          >
+            {isMenuOpen ? "✕" : "☰"}
+          </button>
+        </div>
 
-      <div className="links">
-        <a href="/" className={activePage === "home" ? "active" : ""}>الرئيسية</a>
-        <a href="/#services">خدماتنا</a>
-        <a href="/cars" className={activePage === "about" ? "active" : ""}>من نحن</a>
-        <a href="#contact">تواصل معنا</a>
-      </div>
+        <div
+          id="primary-menu"
+          className={isMenuOpen ? "links nav-links-open" : "links"}
+        >
+          {items.map((item) => {
+            const active = item.isActive(pathname);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={active ? "active" : ""}
+                aria-current={active ? "page" : undefined}
+                onClick={closeMenu}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
 
-      <AuthButtons />
-    </nav>
+        <AuthButtons />
+      </nav>
+    </header>
   );
 }
+
+export default Navbar;

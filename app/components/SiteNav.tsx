@@ -1,63 +1,61 @@
 "use client";
 
-/* eslint-disable @next/next/no-html-link-for-pages -- plain links are used across the project */
-import { useEffect, useState } from "react";
+import Link from "next/link";
 import AuthButtons from "./AuthButtons";
+import { useStoredValue } from "@/hooks/useStoredValue";
 
 type SiteNavProps = {
-  active: string;
+  active?: string;
 };
 
-function SiteNav({ active }: SiteNavProps) {
-  const [userRole, setUserRole] = useState("");
+const customerLinks = [
+  { href: "/dashboard", label: "سياراتي وطلب صيانة" },
+  { href: "/tracking", label: "تتبع الصيانة" },
+  { href: "/invoices", label: "فواتيري" },
+];
 
-  useEffect(() => {
-    const role = window.localStorage.getItem("tf-role");
-    if (role !== null) {
-      setUserRole(role);
-    }
-  }, []);
+const managerLinks = [
+  { href: "/operations", label: "لوحة العمليات" },
+  { href: "/dashboard/board", label: "تدفق الصيانة" },
+  { href: "/invoices", label: "الفواتير" },
+  { href: "/customers", label: "العملاء" },
+  { href: "/inventory", label: "المخزون" },
+  { href: "/reports", label: "التقارير" },
+];
+
+function SiteNav({ active = "" }: SiteNavProps) {
+  const storedRole = useStoredValue("tf-role");
+  const userRole = storedRole ?? "";
 
   const isCustomer = userRole === "عميل";
   const isManager = userRole === "مديرة النظام";
 
+  let homeHref = "/";
+  if (isCustomer) homeHref = "/dashboard";
+  else if (isManager) homeHref = "/operations";
+
+  const links = isManager ? managerLinks : isCustomer ? customerLinks : [];
+
   return (
     <nav className="nav">
-      <h1 className="logo">TorqueFlow 🚘</h1>
+      <h1 className="logo">
+        <Link href={homeHref}>TorqueFlow 🚘</Link>
+      </h1>
 
       <div className="links">
-        <a href="/" className={active === "home" ? "active" : ""}>
-          الرئيسية
-        </a>
-        <a href="/dashboard" className={active === "dashboard" ? "active" : ""}>
-          لوحة التحكم
-        </a>
-        <a href="/tracking" className={active === "tracking" ? "active" : ""}>
-          تتبع الصيانة
-        </a>
-        <a href="/invoices" className={active === "invoices" ? "active" : ""}>
-          الفواتير
-        </a>
-        <a
-          href="/my-invoices"
-          className={active === "my-invoices" ? "active" : ""}
-        >
-          سجل الفواتير
-        </a>
-        <a
-          href="/customers"
-          className={active === "customers" ? "active" : ""}
-        >
-          {isCustomer ? "ملفي" : "دليل العملاء"}
-        </a>
-        {isManager && (
-          <a
-            href="/my-dashboard"
-            className={active === "my-dashboard" ? "active" : ""}
-          >
-            لوحة الصيانة
-          </a>
-        )}
+        {links.map((link) => {
+          const activeKey =
+            link.href === "/dashboard/board" ? "dashboard/board" : link.href.slice(1);
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={active === activeKey ? "active" : ""}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
       </div>
 
       <AuthButtons />

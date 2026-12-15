@@ -1,4 +1,4 @@
-// سعر كل خدمة (أرقام تجريبية)
+// Demo service prices
 export const servicePrices: Record<string, number> = {
   "باقة الزيوت الفائقة": 120,
   "نظام الفرامل والسلامة": 150,
@@ -6,7 +6,7 @@ export const servicePrices: Record<string, number> = {
   "صيانة التكييف المركزي": 200,
 };
 
-// مراحل الطلب بالترتيب (أول وحدة هي حالة الطلب لما ينرسل من الداش بورد)
+// Ordered request statuses (the first is the initial status set by the dashboard)
 export const statusList = [
   "قيد المراجعة",
   "فحص",

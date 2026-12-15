@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import SiteNav from "../../components/SiteNav";
-import AdminBar from "../../components/AdminBar";
 import SiteFooter from "../../components/SiteFooter";
+import type { Car, MaintenanceRequest } from "@/types";
+import { servicePrices, statusList } from "../../services";
 
 type Stage = "new" | "inspection" | "repair" | "ready" | "delivered";
 
 type Job = {
   id: string;
+  requestId: number;
   stage: Stage;
   service: string;
   title: string;
@@ -23,6 +26,7 @@ type Job = {
 
 type JobCardProps = {
   job: Job;
+  onAction: (job: Job) => void;
 };
 
 const stages: { key: Stage; title: string; note: string; dot: string }[] = [
@@ -48,104 +52,52 @@ const stages: { key: Stage; title: string; note: string; dot: string }[] = [
   },
 ];
 
-const jobs: Job[] = [
-  {
-    id: "NX-10199",
-    stage: "new",
-    service: "فحص",
-    title: "فحص فرامل كامل",
-    customer: "أحمد الصعيدي",
-    car: "Toyota Corolla 2016",
-    time: "11:00 ص",
-    price: 250,
-    badge: "عناية",
-    progress: 0,
-    hot: false,
-  },
-  {
-    id: "NX-10057",
-    stage: "new",
-    service: "فحص",
-    title: "تشخيص كمبيوتر OBD",
-    customer: "سامر الخطيب",
-    car: "Hyundai Elantra 2020",
-    time: "12:30 م",
-    price: 150,
-    badge: "جديد",
-    progress: 0,
-    hot: false,
-  },
-  {
-    id: "NX-10414",
-    stage: "inspection",
-    service: "زيت",
-    title: "تغيير زيت وفلتر أصلي",
-    customer: "خليل الرحمن",
-    car: "Kia Sportage 2021",
-    time: "11:45 ص",
-    price: 116,
-    badge: "فحص",
-    progress: 65,
-    hot: false,
-  },
-  {
-    id: "NX-10418",
-    stage: "repair",
-    service: "إطارات",
-    title: "موازنة وتبديل إطارات",
-    customer: "عمر الشهري",
-    car: "Nissan Altima 2020",
-    time: "10:20 ص",
-    price: 116,
-    badge: "قيد التنفيذ",
-    progress: 40,
-    hot: true,
-  },
-  {
-    id: "NX-10178",
-    stage: "ready",
-    service: "تكييف",
-    title: "صيانة تكييف وشحن فريون",
-    customer: "ياسر الموسوي",
-    car: "Kia Rio 2019",
-    time: "09:30 ص",
-    price: 85,
-    badge: "مكتمل",
-    progress: 0,
-    hot: false,
-  },
-  {
-    id: "NX-10154",
-    stage: "delivered",
-    service: "دوري",
-    title: "صيانة دورية شاملة",
-    customer: "رامي ناصر",
-    car: "BMW 530i",
-    time: "08:15 ص",
-    price: 150,
-    badge: "تم التسليم",
-    progress: 0,
-    hot: false,
-  },
-];
+const stageKeys: Stage[] = ["new", "inspection", "repair", "ready", "delivered"];
+
+const stageBadges: Record<Stage, string> = {
+  new: "جديد",
+  inspection: "فحص",
+  repair: "قيد التنفيذ",
+  ready: "مكتمل",
+  delivered: "تم التسليم",
+};
+
+const stageProgress: Record<Stage, number> = {
+  new: 0,
+  inspection: 65,
+  repair: 40,
+  ready: 0,
+  delivered: 0,
+};
+
+function getStage(status: string): Stage {
+  const index = statusList.indexOf(status);
+  return index >= 0 ? stageKeys[index] : "new";
+}
+
+function formatDate(date: string) {
+  const parts = date.split("-");
+  if (parts.length !== 3) return date;
+  return parts[2] + "/" + parts[1] + "/" + parts[0];
+}
 
 function actionLabel(stage: Stage) {
   if (stage === "new") {
-    return "فتح البطاقة +";
+    return "بدء الفحص";
   }
   if (stage === "inspection") {
-    return "نتيجة تقرير الفحص +";
+    return "بدء الإصلاح";
   }
   if (stage === "repair") {
-    return "فتح بطاقة العمل / الفاتورة";
+    return "جاهزة للتسليم";
   }
   if (stage === "ready") {
-    return "تأكيد التسليم +";
+    return "تأكيد التسليم";
   }
-  return "طباعة الفاتورة";
+  return "عرض الفاتورة";
 }
 
-function JobCard({ job }: JobCardProps) {
+function JobCard({ job, onAction }: JobCardProps) {
   let chipClass = "chip";
   if (job.hot) {
     chipClass = "chip chip-red";
@@ -179,6 +131,7 @@ function JobCard({ job }: JobCardProps) {
       <button
         type="button"
         className={job.hot ? "mini-btn red" : "mini-btn"}
+        onClick={() => onAction(job)}
       >
         {actionLabel(job.stage)}
       </button>
@@ -187,25 +140,105 @@ function JobCard({ job }: JobCardProps) {
 }
 
 function DashboardPage() {
+  const router = useRouter();
+  const [cars, setCars] = useState<Car[]>([]);
+  const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [service, setService] = useState("الكل");
+  const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
+  const loadData = useCallback(() => {
     const role = window.localStorage.getItem("tf-role");
     if (role === "عميل") {
-      window.location.href = "/my-invoices";
+      router.replace("/dashboard");
       return;
     }
     if (role !== "مديرة النظام") {
-      window.location.href = "/login";
+      router.replace("/login");
+      return;
     }
-  }, []);
+
+    const savedCars = window.localStorage.getItem("cars");
+    const savedRequests = window.localStorage.getItem("requests");
+
+    setCars(savedCars ? JSON.parse(savedCars) : []);
+    setRequests(savedRequests ? JSON.parse(savedRequests) : []);
+    setLoaded(true);
+  }, [router]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(loadData);
+    window.addEventListener("storage", loadData);
+    window.addEventListener("tf-storage-change", loadData);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("storage", loadData);
+      window.removeEventListener("tf-storage-change", loadData);
+    };
+  }, [loadData]);
+
+  function handleJobAction(job: Job) {
+    if (window.localStorage.getItem("tf-role") !== "مديرة النظام") return;
+
+    if (job.stage === "delivered") {
+      router.push("/invoices");
+      return;
+    }
+
+    const stageIndex = stageKeys.indexOf(job.stage);
+    const nextStatus = statusList[stageIndex + 1];
+    if (!nextStatus) return;
+
+    const saved = window.localStorage.getItem("requests");
+    const current: MaintenanceRequest[] = saved ? JSON.parse(saved) : requests;
+    const updated = current.map((request) =>
+      request.id === job.requestId ? { ...request, status: nextStatus } : request
+    );
+
+    window.localStorage.setItem("requests", JSON.stringify(updated));
+    setRequests(updated);
+  }
+
+  const jobs: Job[] = loaded
+    ? [...requests]
+        .sort((a, b) => b.id - a.id)
+        .map((request) => {
+          const stage = getStage(request.status);
+          const car = cars.find((item) => item.id === request.carId);
+          return {
+            id: "NX-" + String(request.id).padStart(4, "0"),
+            requestId: request.id,
+            stage,
+            service: request.service,
+            title: request.service,
+            customer: request.owner || "أحمد منصور",
+            car: car
+              ? `${car.brand} ${car.model} (${car.year})`
+              : "مركبة محذوفة",
+            time: formatDate(request.date),
+            price: servicePrices[request.service] ?? 0,
+            badge: stageBadges[stage],
+            progress: stageProgress[stage],
+            hot: stage === "repair",
+          };
+        })
+    : [];
+
+  const serviceOptions = Array.from(new Set(jobs.map((job) => job.service)));
+  const completedCount = jobs.filter(
+    (job) => job.stage === "ready" || job.stage === "delivered"
+  ).length;
+  const completionRate =
+    jobs.length > 0 ? ((completedCount / jobs.length) * 100).toFixed(1) : "0";
+  const latestJob = jobs[0];
 
   return (
     <>
-      <SiteNav active="dashboard" />
-      <AdminBar active="dashboard/board" />
+      <SiteNav active="dashboard/board" />
 
       <main className="page-wrap">
+        <p className="step-hint">
+          الخطوة 2: انقل الطلب بين المراحل حتى التسليم.
+        </p>
         <section className="page-head panel">
           <div>
             <p className="eyebrow">نظام إدارة الورشة</p>
@@ -218,11 +251,11 @@ function DashboardPage() {
           <div className="head-card">
             <div>
               <span className="head-label">البيانات الحالية</span>
-              <strong>18 مركبة</strong>
+              <strong>{loaded ? cars.length : 0} مركبة</strong>
             </div>
             <div>
               <span className="head-label">معدل الإنجاز</span>
-              <strong className="accent">92.4%</strong>
+              <strong className="accent">{completionRate}%</strong>
             </div>
           </div>
         </section>
@@ -248,7 +281,7 @@ function DashboardPage() {
                 <p className="board-note">{stage.note}</p>
 
                 {stageJobs.map((job) => (
-                  <JobCard key={job.id} job={job} />
+                  <JobCard key={job.id} job={job} onAction={handleJobAction} />
                 ))}
 
                 {stageJobs.length === 0 && (
@@ -263,7 +296,9 @@ function DashboardPage() {
           <div>
             <h3>سجل العمل اليومي</h3>
             <p className="muted">
-              آخر إجراء في النظام: تحديث بطاقة العمل والفاتورة NX-10418
+              {latestJob
+                ? `أحدث طلب مسجل في النظام: ${latestJob.id}`
+                : "لا توجد طلبات صيانة حتى الآن"}
             </p>
           </div>
 
@@ -275,16 +310,13 @@ function DashboardPage() {
               aria-label="تصفية حسب نوع الخدمة"
             >
               <option value="الكل">تصفية حسب نوع الخدمة</option>
-              <option value="فحص">فحص</option>
-              <option value="زيت">تغيير زيت</option>
-              <option value="إطارات">إطارات</option>
-              <option value="تكييف">تكييف</option>
-              <option value="دوري">صيانة دورية</option>
+              {serviceOptions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
 
-            <a href="/customers" className="btn-red">
-              + إضافة طلب جديد
-            </a>
           </div>
         </div>
       </main>

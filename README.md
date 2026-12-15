@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TorqueFlow | مركز خدمات وصيانة المركبات
 
-## Getting Started
+واجهة عربية (RTL) لإدارة مركز صيانة سيارات، مبنية باستخدام **Next.js 16 (App Router)** و**React 19** و**TypeScript** مع CSS عادي بدون أي إطار تنسيق خارجي.
 
-First, run the development server:
+## التشغيل المحلي
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ثم افتح `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+أوامر أخرى:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint      # فحص ESLint
+npx tsc --noEmit  # فحص TypeScript
+npm run build     # بناء الإنتاج
+npm run start     # تشغيل نسخة الإنتاج
+```
 
-## Learn More
+## الحسابات التجريبية
 
-To learn more about Next.js, take a look at the following resources:
+| الدور | البريد | كلمة السر |
+|---|---|---|
+| عميل | `customer@demo.com` | `1234` |
+| مديرة النظام | `staff@demo.com` | `1234` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+الحسابات الجديدة تُنشأ عبر صفحة التسجيل وتُحفظ في ذاكرة الخادم التجريبي، لذلك تعود البيانات التجريبية عند إعادة تشغيل الخادم.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## رحلة العميل
 
-## Deploy on Vercel
+1. إنشاء حساب أو تسجيل الدخول → الانتقال تلقائياً إلى `/dashboard`.
+2. إضافة سيارة إلى الحساب.
+3. اختيار الخدمة وتحديد تاريخ الزيارة ووصف العطل وإرسال طلب الصيانة.
+4. متابعة حالة الطلب في `/tracking`.
+5. عرض الفاتورة بعد التسليم في `/invoices` ومعرفة حالة السداد.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+بيانات كل عميل (`cars` و`requests`) مفصولة حسب اسم صاحب الطلب، فلا يرى العميل إلا سياراته وطلباته وفواتيره.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## رحلة مديرة النظام
+
+1. تسجيل الدخول → الانتقال تلقائياً إلى `/operations`.
+2. متابعة الطلبات والمؤشرات في لوحة العمليات.
+3. نقل الطلب بين المراحل في `/dashboard/board` (فحص → إصلاح → جاهزة → تم التسليم).
+4. مراجعة الفواتير وتأكيد السداد في `/invoices`.
+5. متابعة العملاء والمخزون والتقارير في `/customers` و`/inventory` و`/reports`.
+
+## الصفحات والمسارات
+
+| المسار | الصفحة | الدور المسموح |
+|---|---|---|
+| `/` | الصفحة الرئيسية العامة | الزوار فقط (المسجل يعاد توجيهه للوحته) |
+| `/about` | عن المركز | الزوار فقط |
+| `/login` | تسجيل الدخول | الزوار |
+| `/register` | إنشاء حساب | الزوار |
+| `/dashboard` | سياراتي وطلب صيانة | عميل |
+| `/tracking` | تتبع الصيانة | عميل |
+| `/invoices` | الفواتير والمدفوعات | عميل (فواتيره) / مديرة النظام (الكل) |
+| `/operations` | لوحة العمليات | مديرة النظام |
+| `/dashboard/board` | تدفق الصيانة | مديرة النظام |
+| `/customers` | دليل العملاء | مديرة النظام |
+| `/inventory` | المخزون | مديرة النظام |
+| `/reports` | التقارير | مديرة النظام |
+| `/my-dashboard` | تحويل إلى `/dashboard/board` | حسب الدور |
+| `/my-invoices` | تحويل إلى `/invoices` | حسب الدور |
+| `/api/users` | تسجيل الدخول وإنشاء الحساب | POST |
+
+## بنية المشروع
+
+- `app/` صفحات App Router وملفات التنسيق ومسارات API.
+- `app/(workshop)/` مجموعة مسارات مديرة النظام مع حماية خاصة وتنسيق `workshop.css`.
+- `app/dashboard/board/` لوحة تدفق الصيانة.
+- `components/` مكونات الواجهة العامة (Navbar, Footer, SiteChrome, البطاقات).
+- `hooks/` خطافات مخصصة: `useForm` و`useStoredValue`.
+- `types/` الأنواع المشتركة.
+- `data/` محتوى الصفحات العامة.
+
+## آلية البيانات والمصادقة
+
+- المصادقة تجريبية: تسجيل الدخول يتم عبر `/api/users` ثم تُحفظ `tf-name` و`tf-role` في `localStorage`، والحماية على مستوى الواجهة حسب الدور.
+- سيارات العملاء وطلبات الصيانة تُحفظ في `localStorage` تحت المفتاحين `cars` و`requests`.
+- مخزون الورشة يُحفظ تحت `torqueflow-inventory` مع بيانات أولية من `app/(workshop)/_shared/data.json`.
+- هذه الآلية مناسبة لنموذج جامعي/عرض توضيحي وليست بديلاً عن قاعدة بيانات ومصادقة خادم حقيقية.
+
+## النشر على Vercel
+
+المشروع جاهز للنشر بدون إعدادات إضافية، ومتوافق مع Node.js 22 (انظر `.nvmrc`).
+
+### الطريقة الأولى: استيراد مستودع GitHub
+
+1. ارفع آخر التغييرات إلى مستودع GitHub.
+2. من [vercel.com/new](https://vercel.com/new) اختر المستودع.
+3. اترك إعدادات Next.js الافتراضية واضغط **Deploy**.
+
+### الطريقة الثانية: Vercel CLI
+
+```bash
+npx vercel login
+npx vercel --prod
+```
+
+### نشر مؤقت بدون حساب
+
+```bash
+npx vercel deploy --temporary
+```
+
+ينشئ رابط معاينة مباشراً يمكن استلامه لاحقاً من حساب Vercel.

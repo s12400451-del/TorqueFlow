@@ -1,31 +1,99 @@
 "use client";
 
-import { useState, type ChangeEvent, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "@/hooks/useForm";
+import { notifyStorageChange } from "@/hooks/useStoredValue";
 import "./login.css";
 
+type LoginFormValues = {
+  email: string;
+  password: string;
+};
+
+const initialValues: LoginFormValues = { email: "", password: "" };
+const demoEmails = ["customer@demo.com", "staff@demo.com"];
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface ApiResponse {
+  name?: string;
+  role?: string;
+  message?: string;
+}
+
 function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const router = useRouter();
+  const { values, errors, setErrors, handleChange } =
+    useForm<LoginFormValues>(initialValues);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [serverError, setServerError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const role = window.localStorage.getItem("tf-role");
+    if (role === "عميل") router.replace("/dashboard");
+    else if (role === "مديرة النظام") router.replace("/operations");
+  }, [router]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
+    setServerError("");
+    setSuccessMessage("");
 
-    const res = await fetch("/api/users", {
-      method: "POST",
-      body: JSON.stringify({ action: "login", email, password }),
-    });
+    const email = values.email.trim().toLowerCase();
+    const password = values.password;
+    const nextErrors: Partial<Record<keyof LoginFormValues, string>> = {};
 
-    const data = await res.json();
+    if (email === "") {
+      nextErrors.email = "البريد الإلكتروني مطلوب.";
+    } else if (!emailPattern.test(email)) {
+      nextErrors.email = "أدخل بريداً إلكترونياً صحيحاً.";
+    }
 
-    if (res.ok) {
-      window.localStorage.setItem("tf-name", data.name);
-      window.localStorage.setItem("tf-role", data.role);
-      window.location.href =
-        data.role === "عميل" ? "/my-invoices" : "/dashboard";
-    } else {
-      setError(data.message);
+    const isDemoAccount = demoEmails.includes(email);
+
+    if (password === "") {
+      nextErrors.password = "كلمة السر مطلوبة.";
+    } else if (password.length < 8 && !(isDemoAccount && password === "1234")) {
+      nextErrors.password = "كلمة السر يجب أن تكون 8 أحرف على الأقل.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/users", {
+        method: "POST",
+        body: JSON.stringify({ action: "login", email, password }),
+      });
+
+      const data: ApiResponse = await res.json();
+
+      if (res.ok && data.name && data.role) {
+        window.localStorage.setItem("tf-name", data.name);
+        window.localStorage.setItem("tf-role", data.role);
+        notifyStorageChange();
+        setSuccessMessage("✅ تم تسجيل الدخول بنجاح، جارٍ التحويل...");
+        const destination =
+          data.role === "عميل" ? "/dashboard" : "/operations";
+        window.setTimeout(() => {
+          router.replace(destination);
+        }, 700);
+      } else {
+        setServerError(data.message ?? "البريد أو كلمة السر غير صحيحة.");
+        setSubmitting(false);
+      }
+    } catch {
+      setServerError("تعذر الاتصال بالخادم، حاول مرة أخرى.");
+      setSubmitting(false);
     }
   }
 
@@ -35,8 +103,10 @@ function LoginPage() {
         <span className="lg-demo-icon">🔑</span>
         <div>
           <strong>بيانات الدخول التجريبية</strong> <small>نشط الآن</small>
-          <p>حسابات تجريبية: <b>customer@demo.com</b></p>
-          <p>أو <b>staff@demo.com</b> كلمة السر <b>1234</b></p>
+          <p>
+            حسابات تجريبية: <b>customer@demo.com</b> أو{" "}
+            <b>staff@demo.com</b> — كلمة السر <b>1234</b>
+          </p>
         </div>
       </div>
 
@@ -49,9 +119,15 @@ function LoginPage() {
         <span className="lg-status">🟢 النظام متصل</span>
       </div>
 
+      <Link href="/" className="lg-home-btn">
+        🏠 العودة إلى الصفحة الرئيسية
+      </Link>
+
       <div className="lg-tabs">
-        <a href="/login" className="lg-active">تسجيل الدخول</a>
-        <a href="/register">إنشاء حساب جديد</a>
+        <Link href="/login" className="lg-active">
+          تسجيل الدخول
+        </Link>
+        <Link href="/register">إنشاء حساب جديد</Link>
       </div>
 
       <div className="lg-box">
@@ -63,53 +139,80 @@ function LoginPage() {
           <span className="lg-shield">🛡️</span>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <div className="lg-row">
             <label htmlFor="email">البريد الإلكتروني</label>
             <span className="lg-muted">مثال: customer@demo.com</span>
           </div>
-          <div className="lg-input">
+          <div className={errors.email ? "lg-input lg-input-error" : "lg-input"}>
             <span>@</span>
             <input
               id="email"
               type="email"
-              value={email}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-              required
+              value={values.email}
+              onChange={handleChange("email")}
+              aria-invalid={errors.email ? "true" : "false"}
+              aria-describedby={errors.email ? "email-error" : undefined}
             />
           </div>
+          {errors.email && (
+            <p className="lg-field-error" id="email-error" role="alert">
+              {errors.email}
+            </p>
+          )}
 
           <div className="lg-row">
             <label htmlFor="password">كلمة السر</label>
-            <a href="#">نسيت كلمة السر؟</a>
+            <Link href="#password">نسيت كلمة السر؟</Link>
           </div>
-          <div className="lg-input">
-            <button type="button" onClick={() => setShowPassword(!showPassword)}>
+          <div
+            className={errors.password ? "lg-input lg-input-error" : "lg-input"}
+          >
+            <button
+              type="button"
+              aria-label={showPassword ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
+              onClick={() => setShowPassword(!showPassword)}
+            >
               {showPassword ? "🙈" : "👁️"}
             </button>
             <input
               id="password"
               type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-              required
+              value={values.password}
+              onChange={handleChange("password")}
+              aria-invalid={errors.password ? "true" : "false"}
+              aria-describedby={errors.password ? "password-error" : undefined}
             />
           </div>
+          {errors.password && (
+            <p className="lg-field-error" id="password-error" role="alert">
+              {errors.password}
+            </p>
+          )}
 
-          {error && <p className="lg-error">⚠️ {error}</p>}
+          {serverError && <p className="lg-error">⚠️ {serverError}</p>}
+          {successMessage && (
+            <p className="lg-success" role="status">
+              {successMessage}
+            </p>
+          )}
 
           <div className="lg-row">
             <label className="lg-check">
-              <input type="checkbox" defaultChecked /> تذكر تسجيل دخولي على هذا الجهاز
+              <input type="checkbox" defaultChecked /> تذكر تسجيل دخولي على هذا
+              الجهاز
             </label>
             <span className="lg-muted">🔒 256-bit TLS</span>
           </div>
 
-          <button type="submit" className="lg-submit">دخول ←</button>
+          <button type="submit" className="lg-submit" disabled={submitting}>
+            دخول ←
+          </button>
         </form>
 
         <p className="lg-muted lg-center">
-          ليس لديك حساب في مركز خدمات السيارات؟ <a href="/register">سجل حساب جديد الآن</a>
+          ليس لديك حساب في مركز خدمات السيارات؟{" "}
+          <Link href="/register">سجل حساب جديد الآن</Link>
         </p>
       </div>
 

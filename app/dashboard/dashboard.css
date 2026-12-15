@@ -54,7 +54,7 @@
   gap: 10px;
 }
 
-/* 1. الترحيب والإحصائيات */
+/* 1. Welcome and statistics */
 .db-top {
   display: flex;
   flex-wrap: wrap;
@@ -94,7 +94,7 @@
   font-weight: bold;
 }
 
-/* 2. الشبكة الرئيسية */
+/* 2. Main grid */
 .db-grid {
   display: flex;
   flex-wrap: wrap;
@@ -131,7 +131,7 @@
   background-color: #a84608;
 }
 
-/* الفورم */
+/* Form */
 .db-form label {
   display: block;
   font-weight: bold;
@@ -196,7 +196,7 @@
   background-color: #873605;
 }
 
-/* 3. كرت السيارة */
+/* 3. Car card */
 .db-car-top {
   display: flex;
   justify-content: space-between;
@@ -256,7 +256,7 @@
   margin-right: auto;
 }
 
-/* الصيانة */
+/* Maintenance */
 .db-booking {
   box-shadow: 0 6px 18px rgba(20, 36, 58, 0.1);
 }
@@ -275,7 +275,7 @@
   gap: 8px;
 }
 
-/* 4. الخدمات */
+/* 4. Services */
 .db-services {
   display: flex;
   flex-wrap: wrap;
@@ -306,7 +306,7 @@
   margin: 8px 0 4px;
 }
 
-/* رسائل الخطأ والنجاح */
+/* Error and success messages */
 .db-error {
   margin-top: 14px;
   padding: 10px 14px;
@@ -325,12 +325,12 @@
   font-size: 14px;
 }
 
-/* لما ما في سيارات */
+/* Empty state when there are no cars */
 .db-empty {
   text-align: center;
 }
 
-/* السجل الفني */
+/* Service history */
 .db-history {
   margin-top: 16px;
   padding-top: 16px;
@@ -350,7 +350,7 @@
   font-size: 14px;
 }
 
-/* أشياء بتنضغط */
+/* Clickable elements */
 .db-close {
   cursor: pointer;
 }
