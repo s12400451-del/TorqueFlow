@@ -86,6 +86,8 @@ npm run start     # تشغيل نسخة الإنتاج
 
 ## النشر على Vercel
 
+الرابط المباشر: [torqueflow-green.vercel.app](https://torqueflow-green.vercel.app)
+
 المشروع جاهز للنشر بدون إعدادات إضافية، ومتوافق مع Node.js 22 (انظر `.nvmrc`).
 
 ### الطريقة الأولى: استيراد مستودع GitHub
