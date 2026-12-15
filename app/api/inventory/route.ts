@@ -48,6 +48,11 @@ export async function PUT(request: Request) {
     return errorResponse("بيانات المخزون غير صالحة.", 400);
   }
 
+  const ids = new Set(items.map((item) => item.id));
+  if (ids.size !== items.length) {
+    return errorResponse("بيانات المخزون غير صالحة.", 400);
+  }
+
   db.inventory = items;
   return Response.json(db.inventory);
 }

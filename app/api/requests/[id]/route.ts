@@ -24,6 +24,10 @@ export async function PATCH(
     return errorResponse("طلب غير صالح.", 400);
   }
 
+  if (payload.status === undefined && payload.paid === undefined) {
+    return errorResponse("لا توجد بيانات للتحديث.", 400);
+  }
+
   if (payload.status !== undefined) {
     if (
       typeof payload.status !== "string" ||

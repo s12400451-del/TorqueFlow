@@ -1,12 +1,21 @@
 import { connection } from "next/server";
 import type { MaintenanceRequest } from "@/types";
-import { statusList } from "../../services";
+import { servicePrices, statusList } from "../../services";
 import { getDb, nextNumericId } from "../_lib/db";
 import {
   errorResponse,
   isNonEmptyString,
   readObject,
 } from "../_lib/http";
+
+function isValidDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00Z");
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
 
 export async function GET() {
   await connection();
@@ -41,6 +50,14 @@ export async function POST(request: Request) {
 
   if (!service || !date || !description || !owner) {
     return errorResponse("اختر الخدمة والتاريخ واكتب وصف العطل.", 400);
+  }
+
+  if (!(service in servicePrices)) {
+    return errorResponse("الخدمة المطلوبة غير صالحة.", 400);
+  }
+
+  if (!isValidDate(date)) {
+    return errorResponse("تاريخ الصيانة غير صالح.", 400);
   }
 
   const newRequest: MaintenanceRequest = {
