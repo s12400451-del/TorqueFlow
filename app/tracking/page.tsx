@@ -11,7 +11,6 @@ import { servicePrices, statusList } from "../services";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
 
-// The five stages
 const steps = [
   { title: "1. جديد", text: "تم استلام الطلب وفتح بطاقة التقرير", icon: "📋" },
   { title: "2. فحص", text: "تشخيص كمبيوتر وفحص المركبة", icon: "🔍" },
@@ -20,7 +19,6 @@ const steps = [
   { title: "5. تم التسليم", text: "إصدار الشهادة وإعادة المفتاح للعميل", icon: "🔑" },
 ];
 
-// Center report per stage
 const reports = [
   "تم استلام الطلب وهو قيد المراجعة من فريق المركز.",
   "جاري فحص المركبة وتشخيص الأعطال بالأجهزة المعتمدة.",
@@ -31,7 +29,6 @@ const reports = [
 
 export default function TrackingPage() {
   const router = useRouter();
-  // ===== Data =====
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -41,7 +38,6 @@ export default function TrackingPage() {
   const userName = storedName ?? "";
   const userRole = storedRole ?? "";
 
-  // Read cars and requests from the mock API
   const loadData = useCallback(async () => {
     try {
       const [carsList, requestsList] = await Promise.all([
@@ -62,7 +58,6 @@ export default function TrackingPage() {
       setCars(carsList);
       setRequests(requestsList);
 
-      // Fall back to the first car if the selected one no longer exists
       setSelectedId((prev) => {
         const stillThere = visibleCarsList.some((car) => car.id === prev);
         if (stillThere) return prev;
@@ -78,7 +73,6 @@ export default function TrackingPage() {
     }
   }, []);
 
-  // On initial page load
   useEffect(() => {
     const role = localStorage.getItem("tf-role");
     if (role === "مديرة النظام") {
@@ -95,7 +89,6 @@ export default function TrackingPage() {
     return () => cancelAnimationFrame(frame);
   }, [loadData, router]);
 
-  // Customers see only their own cars and requests; managers see everything
   let visibleCars = cars;
   let visibleRequests = requests;
   if (userRole === "عميل") {
@@ -107,12 +100,10 @@ export default function TrackingPage() {
     visibleRequests = [];
   }
 
-  // ===== Current car and request =====
   const selectedCar = visibleCars.find((car) => car.id === selectedId);
   const carRequests = visibleRequests.filter((request) => request.carId === selectedId);
-  const currentRequest = carRequests[carRequests.length - 1]; // Latest request
+  const currentRequest = carRequests[carRequests.length - 1];
 
-  // Current stage index (0 to 4)
   let stage = 0;
   if (currentRequest) {
     const index = statusList.indexOf(currentRequest.status);
@@ -121,7 +112,6 @@ export default function TrackingPage() {
 
   const price = currentRequest ? servicePrices[currentRequest.service] ?? 0 : 0;
 
-  // Per-stage state: done, active, or wait
   function getStepState(index: number) {
     if (stage === steps.length - 1 || index < stage) return "done";
     if (index === stage) return "active";
@@ -137,7 +127,6 @@ export default function TrackingPage() {
           الخطوة 3: تابع حالة طلبك من الاستلام حتى التسليم.
         </p>
 
-        {/* 1. Heading and car selector */}
         <section className="tr-box tr-header">
           <div>
             <p className="tag">● نظام المراقبة الحية | LIVE TELEMETRY</p>
@@ -162,7 +151,6 @@ export default function TrackingPage() {
           </div>
         </section>
 
-        {/* Empty state when there is no car or request */}
         {!currentRequest && (
           <section className="tr-box tr-empty">
             <h2>{selectedCar ? "ما في طلبات صيانة لهالسيارة" : "ما عندك سيارات مسجلة"}</h2>
@@ -177,7 +165,6 @@ export default function TrackingPage() {
 
         {currentRequest && selectedCar && (
           <>
-            {/* 2. Maintenance timeline */}
             <section className="tr-box">
               <div className="tr-row">
                 <h2>مسار مركز خدمات السيارات الهندسي</h2>
@@ -219,7 +206,6 @@ export default function TrackingPage() {
               </div>
             </section>
 
-            {/* 3. Order details and financial summary */}
             <div className="tr-grid">
 
               <section className="tr-box tr-main">
@@ -276,7 +262,6 @@ export default function TrackingPage() {
 
             </div>
 
-            {/* 4. Visual documentation */}
             <section className="tr-box">
               <div className="tr-row">
                 <h2>التوثيق المرئي للفحص - مركز خدمات السيارات</h2>
@@ -285,17 +270,14 @@ export default function TrackingPage() {
 
               <div className="tr-photos">
                 <div className="tr-photo">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/images/customer-car.jpg" alt="" />
                   <p>فحص سماكة الديسك الأمامي</p>
                 </div>
                 <div className="tr-photo">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/images/customer-car.jpg" alt="" />
                   <p>سحب وتنظيف زيت الهيدروليك</p>
                 </div>
                 <div className="tr-photo">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/images/customer-car.jpg" alt="" />
                   <p>معايرة حساسات ABS الإلكترونية</p>
                 </div>

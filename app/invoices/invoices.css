@@ -41,7 +41,6 @@
   gap: 10px;
 }
 
-/* 1. Heading */
 .iv-header h1 {
   font-size: 34px;
   margin: 8px 0;
@@ -74,7 +73,6 @@
   background-color: #873605;
 }
 
-/* 2. Statistics */
 .iv-stats {
   display: flex;
   flex-wrap: wrap;
@@ -115,7 +113,6 @@
   color: #16a34a;
 }
 
-/* 3. Table */
 .iv-table-wrap {
   overflow-x: auto;
 }
@@ -181,7 +178,6 @@
   color: white;
 }
 
-/* Invoice line items */
 .iv-items {
   background-color: #f5f7fc;
 }
@@ -201,7 +197,6 @@
   margin-bottom: 16px;
 }
 
-/* Empty state when there are no invoices */
 .iv-empty-row {
   text-align: center;
   padding: 30px 10px;
@@ -214,7 +209,6 @@
   font-weight: bold;
 }
 
-/* Invoice details */
 .iv-details {
   box-shadow: 0 6px 18px rgba(20, 36, 58, 0.1);
 }
@@ -240,7 +234,6 @@
   padding: 4px 8px;
 }
 
-/* 4. Empty preview */
 .iv-preview {
   max-width: 440px;
 }
@@ -264,7 +257,6 @@
   font-weight: bold;
 }
 
-/* Hide non-printable elements when printing */
 @media print {
   .nav,
   footer,

@@ -11,7 +11,6 @@ import { servicePrices, statusList } from "../services";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
 
-// Invoice record shape
 type Invoice = {
   id: number;
   number: string;
@@ -25,7 +24,6 @@ type Invoice = {
   paid: boolean;
 };
 
-// Convert 2026-12-12 to 12/12/2026
 function formatDate(date: string) {
   const parts = date.split("-");
   if (parts.length !== 3) return date;
@@ -34,18 +32,16 @@ function formatDate(date: string) {
 
 export default function InvoicesPage() {
   const router = useRouter();
-  // ===== Data =====
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
-  const [previewId, setPreviewId] = useState<number | null>(null); // Invoice shown in detail
-  const [openId, setOpenId] = useState<number | null>(null); // Invoice with expanded line items
+  const [previewId, setPreviewId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
   const storedName = useStoredValue("tf-name");
   const storedRole = useStoredValue("tf-role");
   const userName = storedName ?? "";
   const userRole = storedRole ?? "";
   const [ready, setReady] = useState(false);
 
-  // Load data and verify authentication
   useEffect(() => {
     const role = localStorage.getItem("tf-role") || "";
     if (role !== "عميل" && role !== "مديرة النظام") {
@@ -77,7 +73,6 @@ export default function InvoicesPage() {
     };
   }, [router]);
 
-  // Customers see only their own cars and requests; managers see everything
   let visibleCars = cars;
   let visibleRequests = requests;
   if (userRole === "عميل") {
@@ -91,8 +86,7 @@ export default function InvoicesPage() {
     visibleRequests = [];
   }
 
-  // ===== Turn delivered requests into invoices =====
-  const deliveredStatus = statusList[statusList.length - 1]; // Delivered status label
+  const deliveredStatus = statusList[statusList.length - 1];
 
   const invoices: Invoice[] = visibleRequests
     .filter((request) => request.status === deliveredStatus)
@@ -113,7 +107,6 @@ export default function InvoicesPage() {
       };
     });
 
-  // ===== Statistics =====
   const totalSpent = invoices.reduce((sum, invoice) => sum + invoice.total, 0);
   const paidInvoices = invoices.filter((invoice) => invoice.paid);
   const paidCount = paidInvoices.length;
@@ -122,14 +115,12 @@ export default function InvoicesPage() {
     invoices.length > 0 ? Math.round((paidCount / invoices.length) * 100) : 0;
 
   const previewInvoice = invoices.find((invoice) => invoice.id === previewId);
-  const selected = previewInvoice || invoices[0]; // Target for the "selected invoice" button
+  const selected = previewInvoice || invoices[0];
 
-  // Toggle invoice line items
   function toggleItems(id: number) {
     setOpenId(openId === id ? null : id);
   }
 
-  // Confirm or cancel payment (manager only)
   async function togglePaid(id: number) {
     if (userRole !== "مديرة النظام") return;
 
@@ -153,7 +144,6 @@ export default function InvoicesPage() {
     }
   }
 
-  // Print
   function printPage() {
     window.print();
   }
@@ -169,7 +159,6 @@ export default function InvoicesPage() {
             : "الخطوة 4: تظهر فاتورتك هنا بعد تسليم المركبة، مع حالة الدفع."}
         </p>
 
-        {/* 1. Heading */}
         <section className="iv-box iv-row iv-header">
           <div>
             <p className="tag">📄 بوابة الحسابات المعتمدة</p>
@@ -187,7 +176,6 @@ export default function InvoicesPage() {
           </div>
         </section>
 
-        {/* 2. Statistics */}
         <section className="iv-stats">
           <div className="iv-stat">
             <div className="iv-row">
@@ -221,7 +209,6 @@ export default function InvoicesPage() {
           </div>
         </section>
 
-        {/* 3. Table */}
         <section className="iv-blue">
           <div className="iv-row">
             <h2>🧾 أوامر الصيانة والسجلات المالية</h2>
@@ -303,7 +290,6 @@ export default function InvoicesPage() {
                         </td>
                       </tr>
 
-                      {/* Line items shown after clicking "view items" */}
                       {openId === invoice.id && (
                         <tr>
                           <td
@@ -329,7 +315,6 @@ export default function InvoicesPage() {
           )}
         </section>
 
-        {/* Invoice details shown after clicking "preview" */}
         {previewInvoice && (
           <section className="iv-box iv-details">
             <div className="iv-row">

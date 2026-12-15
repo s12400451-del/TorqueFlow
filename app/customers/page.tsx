@@ -282,7 +282,6 @@ function CustomersPage() {
               </div>
 
               <div className="profile-photo">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/images/customer-car.jpg" alt={selected.car} />
                 <span className="photo-label">{selected.car}</span>
               </div>

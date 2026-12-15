@@ -54,7 +54,6 @@
   gap: 10px;
 }
 
-/* 1. Welcome and statistics */
 .db-top {
   display: flex;
   flex-wrap: wrap;
@@ -94,7 +93,6 @@
   font-weight: bold;
 }
 
-/* 2. Main grid */
 .db-grid {
   display: flex;
   flex-wrap: wrap;
@@ -131,7 +129,6 @@
   background-color: #a84608;
 }
 
-/* Form */
 .db-form label {
   display: block;
   font-weight: bold;
@@ -196,7 +193,6 @@
   background-color: #873605;
 }
 
-/* 3. Car card */
 .db-car-top {
   display: flex;
   justify-content: space-between;
@@ -256,7 +252,6 @@
   margin-right: auto;
 }
 
-/* Maintenance */
 .db-booking {
   box-shadow: 0 6px 18px rgba(20, 36, 58, 0.1);
 }
@@ -275,7 +270,6 @@
   gap: 8px;
 }
 
-/* 4. Services */
 .db-services {
   display: flex;
   flex-wrap: wrap;
@@ -306,7 +300,6 @@
   margin: 8px 0 4px;
 }
 
-/* Error and success messages */
 .db-error {
   margin-top: 14px;
   padding: 10px 14px;
@@ -325,12 +318,10 @@
   font-size: 14px;
 }
 
-/* Empty state when there are no cars */
 .db-empty {
   text-align: center;
 }
 
-/* Service history */
 .db-history {
   margin-top: 16px;
   padding-top: 16px;
@@ -350,7 +341,6 @@
   font-size: 14px;
 }
 
-/* Clickable elements */
 .db-close {
   cursor: pointer;
 }

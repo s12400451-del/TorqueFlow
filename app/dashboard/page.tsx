@@ -9,7 +9,6 @@ import { apiFetch } from "@/lib/api";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
 
-// Available service types
 const services = [
   "باقة الزيوت الفائقة",
   "نظام الفرامل والسلامة",
@@ -19,7 +18,6 @@ const services = [
 
 export default function DashboardPage() {
   const router = useRouter();
-  // ===== Core data =====
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const storedName = useStoredValue("tf-name");
@@ -31,25 +29,21 @@ export default function DashboardPage() {
     return (car.owner || "أحمد منصور") === userName;
   }
 
-  // ===== Add car form fields =====
   const [plate, setPlate] = useState("");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
   const [year, setYear] = useState("");
   const [carError, setCarError] = useState("");
 
-  // ===== Maintenance request form =====
   const [bookingCarId, setBookingCarId] = useState<number | null>(null);
   const [service, setService] = useState("");
   const [date, setDate] = useState("");
   const [description, setDescription] = useState("");
   const [bookingError, setBookingError] = useState("");
 
-  // ===== UI state =====
   const [historyCarId, setHistoryCarId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
 
-  // Load saved data on initial page load
   useEffect(() => {
     const role = localStorage.getItem("tf-role");
     if (role === "مديرة النظام") {
@@ -83,7 +77,6 @@ export default function DashboardPage() {
     };
   }, [router]);
 
-  // Customers see only their own cars and requests; managers see everything
   let visibleCars = cars;
   let visibleRequests = requests;
   if (userRole === "عميل") {
@@ -95,7 +88,6 @@ export default function DashboardPage() {
     visibleRequests = [];
   }
 
-  // ===== Add car =====
   async function addCar() {
     const yearNumber = Number(year);
 
@@ -126,7 +118,6 @@ export default function DashboardPage() {
 
       setCars((current) => [...current, newCar]);
 
-      // Clear the fields
       setPlate("");
       setBrand("");
       setModel("");
@@ -140,7 +131,6 @@ export default function DashboardPage() {
     }
   }
 
-  // ===== Delete car =====
   async function deleteCar(id: number) {
     const car = cars.find((item) => item.id === id);
     if (!car || !isOwnedByCurrentUser(car)) return;
@@ -169,7 +159,6 @@ export default function DashboardPage() {
     }
   }
 
-  // ===== Open and close the maintenance form =====
   function openBooking(id: number) {
     const car = visibleCars.find((item) => item.id === id);
     if (!car || !isOwnedByCurrentUser(car)) return;
@@ -186,7 +175,6 @@ export default function DashboardPage() {
     setBookingError("");
   }
 
-  // Triggered by clicking a quick-service card
   function chooseService(name: string) {
     const ownCars = visibleCars.filter(isOwnedByCurrentUser);
     if (ownCars.length === 0) {
@@ -203,7 +191,6 @@ export default function DashboardPage() {
     setMessage("");
   }
 
-  // ===== Submit maintenance request =====
   async function sendRequest() {
     if (bookingCarId === null) return;
     const targetCar = visibleCars.find((car) => car.id === bookingCarId);
@@ -236,7 +223,6 @@ export default function DashboardPage() {
     }
   }
 
-  // Car currently being booked, if any
   const bookingCar = visibleCars.find(
     (car) => car.id === bookingCarId && isOwnedByCurrentUser(car)
   );
@@ -253,7 +239,6 @@ export default function DashboardPage() {
 
       <main className="db-page">
 
-        {/* 1. Welcome and statistics */}
         <section className="db-top">
           <div>
             <p className="tag">🚘 لوحة تحكم المركبات الشخصية</p>
@@ -283,7 +268,6 @@ export default function DashboardPage() {
 
         <div className="db-grid">
 
-          {/* Right column: add car */}
           <div className="db-side">
             <section className="db-box db-form">
               <div className="db-row">
@@ -343,7 +327,6 @@ export default function DashboardPage() {
             </section>
           </div>
 
-          {/* Left column */}
           <div className="db-main">
             <div className="db-row" style={{ marginBottom: "16px" }}>
               <h2 className="db-title">سياراتي المسجلة</h2>
@@ -352,7 +335,6 @@ export default function DashboardPage() {
 
             {message && <p className="db-success">{message}</p>}
 
-            {/* Empty state when there are no cars */}
             {visibleCars.length === 0 && (
               <section className="db-box db-empty">
                 <h3>ما عندك سيارات مسجلة</h3>
@@ -360,9 +342,7 @@ export default function DashboardPage() {
               </section>
             )}
 
-            {/* One card per car */}
             {visibleCars.map((car) => {
-              // Requests for this car only
               const carRequests = visibleRequests.filter((request) => request.carId === car.id);
               const isOwner = isOwnedByCurrentUser(car);
 
@@ -382,7 +362,6 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="db-photo">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/images/customer-car.jpg" alt={car.model} />
                     <p>
                       سجل المسافات: {car.mileage > 0 ? car.mileage.toLocaleString() + " كم" : "غير مسجل"}
@@ -408,7 +387,6 @@ export default function DashboardPage() {
                     )}
                   </div>
 
-                  {/* Service history shown after clicking the button */}
                   {historyCarId === car.id && (
                     <div className="db-history">
                       {carRequests.length === 0 && (
@@ -427,7 +405,6 @@ export default function DashboardPage() {
               );
             })}
 
-            {/* Maintenance request form shown after clicking "request maintenance" */}
             {bookingCar && (
               <section className="db-box db-booking db-form">
                 <div className="db-row">
@@ -485,7 +462,6 @@ export default function DashboardPage() {
               </section>
             )}
 
-            {/* Guidelines */}
             <section className="db-blue db-row">
               <div>
                 <h3>إرشادات إدارة المركبات</h3>
@@ -498,7 +474,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Quick services: clicking a card opens the maintenance form */}
         <section className="db-box">
           <p className="step-hint">
             الخطوة 2: اختر خدمة سريعة لتحديد العطل وطلب الصيانة.

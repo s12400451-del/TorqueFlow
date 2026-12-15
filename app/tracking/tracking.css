@@ -39,7 +39,6 @@
   color: #64748b;
 }
 
-/* 1. Heading */
 .tr-header {
   display: flex;
   flex-wrap: wrap;
@@ -64,7 +63,6 @@
   font-size: 15px;
 }
 
-/* Empty state when there is no car or request */
 .tr-empty {
   text-align: center;
 }
@@ -76,7 +74,6 @@
   font-weight: bold;
 }
 
-/* 2. Stages */
 .tr-steps {
   display: flex;
   gap: 12px;
@@ -148,7 +145,6 @@
   margin-top: 4px;
 }
 
-/* Demo button (above stages) */
 .tr-head-actions {
   display: flex;
   flex-wrap: wrap;
@@ -172,7 +168,6 @@
   background-color: #263349;
 }
 
-/* 3. Order details and financial summary */
 .tr-grid {
   display: flex;
   flex-wrap: wrap;
@@ -274,7 +269,6 @@
   color: #dc2626;
 }
 
-/* Status refresh button */
 .tr-btn {
   width: 100%;
   padding: 13px;
@@ -292,7 +286,6 @@
   background-color: #873605;
 }
 
-/* 4. Photos */
 .tr-photos {
   display: flex;
   gap: 16px;

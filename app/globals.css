@@ -348,7 +348,6 @@ textarea:focus-visible {
   color: var(--muted);
 }
 
-/* About Page Specifics */
 .about-stats {
   display: flex;
   flex-wrap: wrap;
@@ -598,7 +597,6 @@ footer p {
     text-align: center;
   }
 }
-/* ===== Shared admin pages ===== */
 .admin-bar {
   background-color: var(--soft);
   border-bottom: 1px solid var(--border);
@@ -803,7 +801,6 @@ footer p {
   font-size: 11px;
 }
 
-/* ===== Dashboard board ===== */
 .board {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1057,7 +1054,6 @@ footer p {
   border-color: var(--main-dark);
 }
 
-/* ===== Invoices page ===== */
 .head-pills {
   display: flex;
   flex-wrap: wrap;
@@ -1326,7 +1322,6 @@ table.data tbody tr:hover {
   color: var(--main);
 }
 
-/* ===== Customers page ===== */
 .search-bar {
   display: flex;
   align-items: center;
@@ -1694,7 +1689,6 @@ table.data tbody tr:hover {
   }
 }
 
-/* ===== Overview / inventory / reports pages ===== */
 .tf-grid-4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2048,7 +2042,6 @@ table.data tbody tr:hover {
     width: 100%;
   }
 }
-/* Responsive main navigation */
 @media (max-width: 1150px) {
   .nav {
     flex-wrap: wrap;
@@ -2083,7 +2076,6 @@ table.data tbody tr:hover {
   }
 }
 
-/* ===== Public site header and mobile menu ===== */
 .site-header {
   position: sticky;
   top: 0;
@@ -2121,7 +2113,6 @@ table.data tbody tr:hover {
   color: var(--main);
 }
 
-/* ===== 404 page ===== */
 .not-found-page {
   flex: 1;
   display: flex;
