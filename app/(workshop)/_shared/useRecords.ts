@@ -1,36 +1,45 @@
-import { useState } from "react";
-import data from "./data.json";
+"use client";
 
-// Mounted only after the workshop layout has checked the browser session.
-export default function useRecords<K extends "inventory" | "orders">(kind: K) {
-  const key = "torqueflow-" + kind;
-  type Rows = (typeof data)[K];
-  const [rows, setRows] = useState<Rows>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key) ?? "null");
-      if (
-        Array.isArray(saved) &&
-        saved.every(
-          (row) =>
-            row &&
-            Object.entries(data[kind][0]).every(
-              ([field, value]) => typeof row[field] === typeof value,
-            ),
-        )
-      )
-        return saved as Rows;
-    } catch {
-      /* Fall back to demo records if storage is unavailable. */
-    }
-    return data[kind];
-  });
+import { useEffect, useRef, useState } from "react";
+import data from "./data.json";
+import { apiFetch } from "@/lib/api";
+
+type Rows = (typeof data)["inventory"];
+
+export default function useRecords() {
+  const [rows, setRows] = useState<Rows>(() => data.inventory);
+  const saveQueue = useRef(Promise.resolve());
+
+  useEffect(() => {
+    let ignore = false;
+
+    apiFetch<Rows>("/api/inventory")
+      .then((saved) => {
+        if (!ignore) setRows(saved);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   function save(next: Rows) {
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      setRows(next);
-    } catch {
-      window.alert("تعذّر حفظ التعديلات في المتصفح.");
-    }
+    setRows(next);
+    saveQueue.current = saveQueue.current
+      .then(() =>
+        apiFetch<Rows>("/api/inventory", {
+          method: "PUT",
+          body: JSON.stringify(next),
+        }),
+      )
+      .then((saved) => {
+        setRows(saved);
+      })
+      .catch(() => {
+        window.alert("تعذّر حفظ التعديلات.");
+      });
   }
+
   return [rows, save] as const;
 }

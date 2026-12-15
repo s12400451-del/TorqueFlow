@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import SiteNav from "../../components/SiteNav";
 import SiteFooter from "../../components/SiteFooter";
 import type { Car, MaintenanceRequest } from "@/types";
+import { apiFetch } from "@/lib/api";
 import { servicePrices, statusList } from "../../services";
 
 type Stage = "new" | "inspection" | "repair" | "ready" | "delivered";
@@ -26,7 +27,7 @@ type Job = {
 
 type JobCardProps = {
   job: Job;
-  onAction: (job: Job) => void;
+  onAction: (job: Job) => void | Promise<void>;
 };
 
 const stages: { key: Stage; title: string; note: string; dot: string }[] = [
@@ -131,7 +132,7 @@ function JobCard({ job, onAction }: JobCardProps) {
       <button
         type="button"
         className={job.hot ? "mini-btn red" : "mini-btn"}
-        onClick={() => onAction(job)}
+        onClick={() => { void onAction(job); }}
       >
         {actionLabel(job.stage)}
       </button>
@@ -146,7 +147,7 @@ function DashboardPage() {
   const [service, setService] = useState("الكل");
   const [loaded, setLoaded] = useState(false);
 
-  const loadData = useCallback(() => {
+  const loadData = useCallback(async () => {
     const role = window.localStorage.getItem("tf-role");
     if (role === "عميل") {
       router.replace("/dashboard");
@@ -157,26 +158,28 @@ function DashboardPage() {
       return;
     }
 
-    const savedCars = window.localStorage.getItem("cars");
-    const savedRequests = window.localStorage.getItem("requests");
-
-    setCars(savedCars ? JSON.parse(savedCars) : []);
-    setRequests(savedRequests ? JSON.parse(savedRequests) : []);
+    try {
+      const [carsData, requestsData] = await Promise.all([
+        apiFetch<Car[]>("/api/cars"),
+        apiFetch<MaintenanceRequest[]>("/api/requests"),
+      ]);
+      setCars(carsData);
+      setRequests(requestsData);
+    } catch {
+      setCars([]);
+      setRequests([]);
+    }
     setLoaded(true);
   }, [router]);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(loadData);
-    window.addEventListener("storage", loadData);
-    window.addEventListener("tf-storage-change", loadData);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("storage", loadData);
-      window.removeEventListener("tf-storage-change", loadData);
-    };
+    const frame = requestAnimationFrame(() => {
+      void loadData();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [loadData]);
 
-  function handleJobAction(job: Job) {
+  async function handleJobAction(job: Job) {
     if (window.localStorage.getItem("tf-role") !== "مديرة النظام") return;
 
     if (job.stage === "delivered") {
@@ -188,14 +191,25 @@ function DashboardPage() {
     const nextStatus = statusList[stageIndex + 1];
     if (!nextStatus) return;
 
-    const saved = window.localStorage.getItem("requests");
-    const current: MaintenanceRequest[] = saved ? JSON.parse(saved) : requests;
-    const updated = current.map((request) =>
-      request.id === job.requestId ? { ...request, status: nextStatus } : request
-    );
+    try {
+      const updated = await apiFetch<MaintenanceRequest>(
+        `/api/requests/${job.requestId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status: nextStatus }),
+        },
+      );
 
-    window.localStorage.setItem("requests", JSON.stringify(updated));
-    setRequests(updated);
+      setRequests((current) =>
+        current.map((request) =>
+          request.id === job.requestId ? updated : request,
+        ),
+      );
+    } catch (error) {
+      window.alert(
+        error instanceof Error ? error.message : "تعذر تحديث حالة الطلب.",
+      );
+    }
   }
 
   const jobs: Job[] = loaded

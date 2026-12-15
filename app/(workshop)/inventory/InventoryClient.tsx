@@ -5,7 +5,7 @@ import StatCard from "../_shared/StatCard";
 import Icon from "../_shared/Icon";
 
 export default function Inventory() {
-  const [items, save] = useRecords("inventory");
+  const [items, save] = useRecords();
   type Part = (typeof items)[number];
   function onAdd(item: Omit<Part, "id" | "icon">) {
     save([{ ...item, id: "NX-" + Date.now(), icon: "build" }, ...items]);

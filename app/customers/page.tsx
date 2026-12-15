@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
 import type { Car, MaintenanceRequest } from "@/types";
+import { apiFetch } from "@/lib/api";
 import { statusList } from "../services";
 
 type Customer = {
@@ -35,11 +36,18 @@ function CustomersPage() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
 
-  const loadData = useCallback(() => {
-    const savedCars = window.localStorage.getItem("cars");
-    const savedRequests = window.localStorage.getItem("requests");
-    setCars(savedCars ? JSON.parse(savedCars) : []);
-    setRequests(savedRequests ? JSON.parse(savedRequests) : []);
+  const loadData = useCallback(async () => {
+    try {
+      const [carsData, requestsData] = await Promise.all([
+        apiFetch<Car[]>("/api/cars"),
+        apiFetch<MaintenanceRequest[]>("/api/requests"),
+      ]);
+      setCars(carsData);
+      setRequests(requestsData);
+    } catch {
+      setCars([]);
+      setRequests([]);
+    }
   }, []);
 
   useEffect(() => {
@@ -53,14 +61,10 @@ function CustomersPage() {
       return;
     }
 
-    const frame = requestAnimationFrame(loadData);
-    window.addEventListener("storage", loadData);
-    window.addEventListener("tf-storage-change", loadData);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("storage", loadData);
-      window.removeEventListener("tf-storage-change", loadData);
-    };
+    const frame = requestAnimationFrame(() => {
+      void loadData();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [loadData, router]);
 
   const names = Array.from(

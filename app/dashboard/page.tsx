@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import "./dashboard.css";
 import type { Car, MaintenanceRequest } from "@/types";
 import { useStoredValue } from "@/hooks/useStoredValue";
+import { apiFetch } from "@/lib/api";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
 
@@ -21,7 +22,6 @@ export default function DashboardPage() {
   // ===== Core data =====
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const storedName = useStoredValue("tf-name");
   const storedRole = useStoredValue("tf-role");
   const userName = storedName ?? "";
@@ -49,7 +49,7 @@ export default function DashboardPage() {
   const [historyCarId, setHistoryCarId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
 
-  // Load saved browser data on initial page load
+  // Load saved data on initial page load
   useEffect(() => {
     const role = localStorage.getItem("tf-role");
     if (role === "مديرة النظام") {
@@ -61,22 +61,26 @@ export default function DashboardPage() {
       return;
     }
 
-    const savedCars = localStorage.getItem("cars");
-    const savedRequests = localStorage.getItem("requests");
+    let ignore = false;
 
-    const frame = requestAnimationFrame(() => {
-      if (savedCars) {
-        setCars(JSON.parse(savedCars));
-      }
+    Promise.all([
+      apiFetch<Car[]>("/api/cars"),
+      apiFetch<MaintenanceRequest[]>("/api/requests"),
+    ])
+      .then(([carsData, requestsData]) => {
+        if (ignore) return;
+        setCars(carsData);
+        setRequests(requestsData);
+      })
+      .catch(() => {
+        if (ignore) return;
+        setCars([]);
+        setRequests([]);
+      });
 
-      if (savedRequests) {
-        setRequests(JSON.parse(savedRequests));
-      }
-
-      setLoaded(true);
-    });
-
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      ignore = true;
+    };
   }, [router]);
 
   // Customers see only their own cars and requests; managers see everything
@@ -91,22 +95,8 @@ export default function DashboardPage() {
     visibleRequests = [];
   }
 
-  // Persist cars whenever they change
-  useEffect(() => {
-    if (loaded) {
-      localStorage.setItem("cars", JSON.stringify(cars));
-    }
-  }, [cars, loaded]);
-
-  // Persist requests whenever they change
-  useEffect(() => {
-    if (loaded) {
-      localStorage.setItem("requests", JSON.stringify(requests));
-    }
-  }, [requests, loaded]);
-
   // ===== Add car =====
-  function addCar() {
+  async function addCar() {
     const yearNumber = Number(year);
 
     if (!plate.trim() || !brand.trim() || !model.trim() || !year) {
@@ -122,29 +112,36 @@ export default function DashboardPage() {
       return;
     }
 
-    const newCar: Car = {
-      id: Date.now(),
-      plate: plate.trim(),
-      brand: brand.trim(),
-      model: model.trim(),
-      year: yearNumber,
-      mileage: 0,
-      owner: userName,
-    };
+    try {
+      const newCar = await apiFetch<Car>("/api/cars", {
+        method: "POST",
+        body: JSON.stringify({
+          plate: plate.trim(),
+          brand: brand.trim(),
+          model: model.trim(),
+          year: yearNumber,
+          owner: userName,
+        }),
+      });
 
-    setCars([...cars, newCar]);
+      setCars((current) => [...current, newCar]);
 
-    // Clear the fields
-    setPlate("");
-    setBrand("");
-    setModel("");
-    setYear("");
-    setCarError("");
-    setMessage("تمت إضافة السيارة بنجاح");
+      // Clear the fields
+      setPlate("");
+      setBrand("");
+      setModel("");
+      setYear("");
+      setCarError("");
+      setMessage("تمت إضافة السيارة بنجاح");
+    } catch (error) {
+      setCarError(
+        error instanceof Error ? error.message : "تعذر حفظ السيارة",
+      );
+    }
   }
 
   // ===== Delete car =====
-  function deleteCar(id: number) {
+  async function deleteCar(id: number) {
     const car = cars.find((item) => item.id === id);
     if (!car || !isOwnedByCurrentUser(car)) return;
 
@@ -152,12 +149,24 @@ export default function DashboardPage() {
       return;
     }
 
-    setCars(cars.filter((car) => car.id !== id));
-    setRequests(requests.filter((request) => request.carId !== id));
+    try {
+      await apiFetch<{ ok: boolean }>(`/api/cars/${id}`, {
+        method: "DELETE",
+      });
 
-    if (bookingCarId === id) closeBooking();
-    if (historyCarId === id) setHistoryCarId(null);
-    setMessage("تم حذف السيارة");
+      setCars((current) => current.filter((item) => item.id !== id));
+      setRequests((current) =>
+        current.filter((request) => request.carId !== id),
+      );
+
+      if (bookingCarId === id) closeBooking();
+      if (historyCarId === id) setHistoryCarId(null);
+      setMessage("تم حذف السيارة");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "تعذر حذف السيارة",
+      );
+    }
   }
 
   // ===== Open and close the maintenance form =====
@@ -195,7 +204,7 @@ export default function DashboardPage() {
   }
 
   // ===== Submit maintenance request =====
-  function sendRequest() {
+  async function sendRequest() {
     if (bookingCarId === null) return;
     const targetCar = visibleCars.find((car) => car.id === bookingCarId);
     if (!targetCar || !isOwnedByCurrentUser(targetCar)) return;
@@ -205,21 +214,26 @@ export default function DashboardPage() {
       return;
     }
 
-    const nextId = requests.reduce((max, request) => Math.max(max, request.id), 0) + 1;
-    const newRequest: MaintenanceRequest = {
-      id: nextId,
-      carId: bookingCarId,
-      service: service,
-      date: date,
-      description: description.trim(),
-      status: "قيد المراجعة",
-      owner: userName,
-      paid: false,
-    };
+    try {
+      const newRequest = await apiFetch<MaintenanceRequest>("/api/requests", {
+        method: "POST",
+        body: JSON.stringify({
+          carId: bookingCarId,
+          service,
+          date,
+          description: description.trim(),
+          owner: userName,
+        }),
+      });
 
-    setRequests([...requests, newRequest]);
-    closeBooking();
-    setMessage("تم إرسال الطلب، سيتم تأكيد الموعد خلال 60 دقيقة");
+      setRequests((current) => [...current, newRequest]);
+      closeBooking();
+      setMessage("تم إرسال الطلب، سيتم تأكيد الموعد خلال 60 دقيقة");
+    } catch (error) {
+      setBookingError(
+        error instanceof Error ? error.message : "تعذر إرسال الطلب",
+      );
+    }
   }
 
   // Car currently being booked, if any
@@ -315,7 +329,7 @@ export default function DashboardPage() {
 
               {carError && <p className="db-error">{carError}</p>}
 
-              <button className="db-btn orange full" onClick={addCar}>
+              <button className="db-btn orange full" onClick={() => { void addCar(); }}>
                 ⊕ حفظ السيارة في حسابي
               </button>
             </section>
@@ -388,7 +402,7 @@ export default function DashboardPage() {
                       🕘 السجل الفني ({carRequests.length})
                     </button>
                     {isOwner && (
-                      <button className="db-btn red" onClick={() => deleteCar(car.id)}>
+                      <button className="db-btn red" onClick={() => { void deleteCar(car.id); }}>
                         🗑 حذف
                       </button>
                     )}
@@ -464,7 +478,7 @@ export default function DashboardPage() {
                 <div className="db-form-bottom">
                   <p className="db-gray">ⓘ سيتم تأكيد الموعد من قبل فريق المركز خلال 60 دقيقة.</p>
                   <div>
-                    <button className="db-btn orange" onClick={sendRequest}>إرسال الطلب</button>
+                    <button className="db-btn orange" onClick={() => { void sendRequest(); }}>إرسال الطلب</button>
                     <button className="db-btn" onClick={closeBooking}>إلغاء</button>
                   </div>
                 </div>

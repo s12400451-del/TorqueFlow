@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import "./tracking.css";
 import type { Car, MaintenanceRequest } from "@/types";
 import { useStoredValue } from "@/hooks/useStoredValue";
+import { apiFetch } from "@/lib/api";
 import { servicePrices, statusList } from "../services";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
@@ -40,33 +41,41 @@ export default function TrackingPage() {
   const userName = storedName ?? "";
   const userRole = storedRole ?? "";
 
-  // Read cars and requests from the browser (saved by the dashboard)
-  const loadData = useCallback(() => {
-    const savedCars = localStorage.getItem("cars");
-    const savedRequests = localStorage.getItem("requests");
+  // Read cars and requests from the mock API
+  const loadData = useCallback(async () => {
+    try {
+      const [carsList, requestsList] = await Promise.all([
+        apiFetch<Car[]>("/api/cars"),
+        apiFetch<MaintenanceRequest[]>("/api/requests"),
+      ]);
 
-    const carsList: Car[] = savedCars ? JSON.parse(savedCars) : [];
-    const requestsList: MaintenanceRequest[] = savedRequests ? JSON.parse(savedRequests) : [];
+      const role = localStorage.getItem("tf-role") || "";
+      const name = localStorage.getItem("tf-name") || "";
 
-    const role = localStorage.getItem("tf-role") || "";
-    const name = localStorage.getItem("tf-name") || "";
+      let visibleCarsList = carsList;
+      if (role === "عميل") {
+        visibleCarsList = carsList.filter(
+          (car) => (car.owner || "أحمد منصور") === name,
+        );
+      }
 
-    let visibleCarsList = carsList;
-    if (role === "عميل") {
-      visibleCarsList = carsList.filter((car) => (car.owner || "أحمد منصور") === name);
+      setCars(carsList);
+      setRequests(requestsList);
+
+      // Fall back to the first car if the selected one no longer exists
+      setSelectedId((prev) => {
+        const stillThere = visibleCarsList.some((car) => car.id === prev);
+        if (stillThere) return prev;
+        return visibleCarsList.length > 0 ? visibleCarsList[0].id : null;
+      });
+
+      setUpdatedAt(new Date().toLocaleTimeString("ar"));
+    } catch {
+      setCars([]);
+      setRequests([]);
+      setSelectedId(null);
+      setUpdatedAt(new Date().toLocaleTimeString("ar"));
     }
-
-    setCars(carsList);
-    setRequests(requestsList);
-
-    // Fall back to the first car if the selected one no longer exists
-    setSelectedId((prev) => {
-      const stillThere = visibleCarsList.some((car) => car.id === prev);
-      if (stillThere) return prev;
-      return visibleCarsList.length > 0 ? visibleCarsList[0].id : null;
-    });
-
-    setUpdatedAt(new Date().toLocaleTimeString("ar"));
   }, []);
 
   // On initial page load
@@ -80,7 +89,9 @@ export default function TrackingPage() {
       router.replace("/login");
       return;
     }
-    const frame = requestAnimationFrame(loadData);
+    const frame = requestAnimationFrame(() => {
+      void loadData();
+    });
     return () => cancelAnimationFrame(frame);
   }, [loadData, router]);
 
@@ -258,7 +269,7 @@ export default function TrackingPage() {
                   <b className="tr-red">₪0</b>
                 </div>
 
-                <button className="tr-btn" onClick={loadData}>
+                <button className="tr-btn" onClick={() => { void loadData(); }}>
                   تحديث الحالة الآن
                 </button>
               </section>

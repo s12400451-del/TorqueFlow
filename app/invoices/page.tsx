@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import "./invoices.css";
 import type { Car, MaintenanceRequest } from "@/types";
 import { useStoredValue } from "@/hooks/useStoredValue";
+import { apiFetch } from "@/lib/api";
 import { servicePrices, statusList } from "../services";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
@@ -44,7 +45,7 @@ export default function InvoicesPage() {
   const userRole = storedRole ?? "";
   const [ready, setReady] = useState(false);
 
-  // Load browser data and verify authentication
+  // Load data and verify authentication
   useEffect(() => {
     const role = localStorage.getItem("tf-role") || "";
     if (role !== "عميل" && role !== "مديرة النظام") {
@@ -52,16 +53,28 @@ export default function InvoicesPage() {
       return;
     }
 
-    const savedCars = localStorage.getItem("cars");
-    const savedRequests = localStorage.getItem("requests");
+    let ignore = false;
 
-    const frame = requestAnimationFrame(() => {
-      if (savedCars) setCars(JSON.parse(savedCars));
-      if (savedRequests) setRequests(JSON.parse(savedRequests));
-      setReady(true);
-    });
+    Promise.all([
+      apiFetch<Car[]>("/api/cars"),
+      apiFetch<MaintenanceRequest[]>("/api/requests"),
+    ])
+      .then(([carsData, requestsData]) => {
+        if (ignore) return;
+        setCars(carsData);
+        setRequests(requestsData);
+        setReady(true);
+      })
+      .catch(() => {
+        if (ignore) return;
+        setCars([]);
+        setRequests([]);
+        setReady(true);
+      });
 
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      ignore = true;
+    };
   }, [router]);
 
   // Customers see only their own cars and requests; managers see everything
@@ -117,14 +130,27 @@ export default function InvoicesPage() {
   }
 
   // Confirm or cancel payment (manager only)
-  function togglePaid(id: number) {
+  async function togglePaid(id: number) {
     if (userRole !== "مديرة النظام") return;
 
-    const updated = requests.map((request) =>
-      request.id === id ? { ...request, paid: !request.paid } : request
-    );
-    setRequests(updated);
-    localStorage.setItem("requests", JSON.stringify(updated));
+    const target = requests.find((request) => request.id === id);
+    if (!target) return;
+
+    try {
+      const updated = await apiFetch<MaintenanceRequest>(
+        `/api/requests/${id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ paid: !(target.paid === true) }),
+        },
+      );
+
+      setRequests((current) =>
+        current.map((request) => (request.id === id ? updated : request)),
+      );
+    } catch {
+      return;
+    }
   }
 
   // Print
@@ -270,7 +296,7 @@ export default function InvoicesPage() {
                             عرض البنود
                           </button>
                           {userRole === "مديرة النظام" && (
-                            <button className="iv-small-btn" onClick={() => togglePaid(invoice.id)}>
+                            <button className="iv-small-btn" onClick={() => { void togglePaid(invoice.id); }}>
                               {invoice.paid ? "↩ إلغاء السداد" : "✓ تأكيد السداد"}
                             </button>
                           )}
@@ -367,7 +393,7 @@ export default function InvoicesPage() {
             <div className="iv-buttons">
               <button className="iv-btn orange" onClick={printPage}>🖨 طباعة الفاتورة</button>
               {userRole === "مديرة النظام" && (
-                <button className="iv-btn" onClick={() => togglePaid(previewInvoice.id)}>
+                <button className="iv-btn" onClick={() => { void togglePaid(previewInvoice.id); }}>
                   {previewInvoice.paid ? "↩ إلغاء السداد" : "✓ تأكيد السداد"}
                 </button>
               )}

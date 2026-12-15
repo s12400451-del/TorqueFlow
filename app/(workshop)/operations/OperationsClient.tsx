@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Car, MaintenanceRequest } from "@/types";
 import { servicePrices, statusList } from "../../services";
+import { apiFetch } from "@/lib/api";
 import useRecords from "../_shared/useRecords";
 import StatCard from "../_shared/StatCard";
 import Icon from "../_shared/Icon";
@@ -32,29 +33,32 @@ function formatDate(date: string) {
 }
 
 export default function Dashboard() {
-  const [items] = useRecords("inventory");
+  const [items] = useRecords();
   const [cars, setCars] = useState<Car[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [filter, setFilter] = useState("all");
   const [selected, setSelected] = useState<OrderRow | null>(null);
   const [page, setPage] = useState(1);
 
-  const loadData = useCallback(() => {
-    const savedCars = window.localStorage.getItem("cars");
-    const savedRequests = window.localStorage.getItem("requests");
-    setCars(savedCars ? JSON.parse(savedCars) : []);
-    setRequests(savedRequests ? JSON.parse(savedRequests) : []);
+  const loadData = useCallback(async () => {
+    try {
+      const [carsData, requestsData] = await Promise.all([
+        apiFetch<Car[]>("/api/cars"),
+        apiFetch<MaintenanceRequest[]>("/api/requests"),
+      ]);
+      setCars(carsData);
+      setRequests(requestsData);
+    } catch {
+      setCars([]);
+      setRequests([]);
+    }
   }, []);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(loadData);
-    window.addEventListener("storage", loadData);
-    window.addEventListener("tf-storage-change", loadData);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("storage", loadData);
-      window.removeEventListener("tf-storage-change", loadData);
-    };
+    const frame = requestAnimationFrame(() => {
+      void loadData();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [loadData]);
 
   const orders: OrderRow[] = [...requests]
